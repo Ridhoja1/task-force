@@ -1,0 +1,17 @@
+{
+  "name": "task-force",
+  "owner": {
+    "name": "Ridho Jati Engineering Lab"
+  },
+  "metadata": {
+    "description": "Tactical NATO C2 multi-agent plugin (task-force) executing Tier-1 Special Operations (spec-ops) methodology: Mission Command, F3EAD, ACP-125 Radio Discipline, PACE fallback, and modular domain packs.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "task-force",
+      "source": ".",
+      "description": "NATO phonetic C2 task force (Alpha through Hotel) running spec-ops doctrine for fast, token-efficient parallel and serial multi-agent operations."
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Package validator for task-force (spec-ops v1.0).
+
+Checks manifest schemas, agent frontmatter & read-only invariants, prompt byte
+budgets, forbidden local personal paths/secrets, and zero binary/bytecode files.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+EXPECTED_AGENTS = ("alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel")
+FORBIDDEN_EXTENSIONS = {".exe", ".dll", ".msi", ".bat", ".cmd", ".pyc", ".pyo"}
+FORBIDDEN_PATTERNS = (
+    (r"(?i)[A-Z]:\\Users\\rushl", "hardcoded local user profile path"),
+    (r"(?i)[A-Z]:\\Undip\\", "hardcoded local workspace path"),
+    (r"\bntn_[A-Za-z0-9]{10,}\b", "possible Notion token"),
+    (r"\bghp_[A-Za-z0-9]{20,}\b", "possible GitHub PAT"),
+    (r"\bsk-[A-Za-z0-9]{20,}\b", "possible OpenAI API key"),
+)
+
+
+def parse_frontmatter(md_text: str) -> dict[str, str]:
+    match = re.match(r"^---\r?\n(.*?)\r?\n---", md_text, re.DOTALL)
+    if not match:
+        return {}
+    fields: dict[str, str] = {}
+    for line in match.group(1).splitlines():
+        if ":" in line and not line.startswith(" ") and not line.startswith("-"):
+            key, val = line.split(":", 1)
+            fields[key.strip()] = val.strip()
+    return fields
+
+
+def main() -> int:
+    errors: list[str] = []
+
+    # 1. JSON manifests
+    for rel in ("plugin.json", ".antigravity-plugin/marketplace.json"):
+        p = ROOT / rel
+        if not p.is_file():
+            errors.append(f"Missing manifest: {rel}")
+            continue
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            errors.append(f"Invalid JSON in {rel}: {exc}")
+            continue
+        if rel == "plugin.json":
+            if data.get("name") != "task-force":
+                errors.append(f"plugin.json name must be 'task-force', got {data.get('name')!r}")
+            for key in ("version", "description"):
+                if not data.get(key):
+                    errors.append(f"plugin.json missing required key: {key}")
+            if len(data.get("suggestedPrompts", [])) > 3:
+                errors.append("plugin.json suggestedPrompts exceeds 3 items")
+
+    # 2. Rules byte budget
+    rules_path = ROOT / "rules" / "AGENTS.md"
+    if not rules_path.is_file():
+        errors.append("Missing rules/AGENTS.md")
+    else:
+        size = rules_path.stat().st_size
+        if size > 1900:
+            errors.append(f"rules/AGENTS.md too large: {size} B (budget <= 1900 B)")
+
+    # 3. Agents frontmatter, model: inherit, byte budget, and hotel read-only
+    for name in EXPECTED_AGENTS:
+        ap = ROOT / "agents" / f"{name}.md"
+        if not ap.is_file():
+            errors.append(f"Missing agent file: agents/{name}.md")
+            continue
+        text = ap.read_text(encoding="utf-8")
+        fm = parse_frontmatter(text)
+        if fm.get("name") != name:
+            errors.append(f"agents/{name}.md frontmatter name mismatch: {fm.get('name')!r}")
+        if fm.get("model") != "inherit":
+            errors.append(f"agents/{name}.md must declare model: inherit")
+        if ap.stat().st_size > 2300:
+            errors.append(f"agents/{name}.md exceeds 2300 B budget ({ap.stat().st_size} B)")
+        if name == "hotel":
+            fm_block = text.split("---", 2)[1]
+            for forbidden_tool in ("write_file", "edit_file"):
+                if forbidden_tool in fm_block:
+                    errors.append(f"agents/hotel.md must NOT grant {forbidden_tool}")
+
+    # 4. Skill frontmatter & doctrine/domain pack existence
+    skill_path = ROOT / "skills" / "spec-ops" / "SKILL.md"
+    if not skill_path.is_file():
+        errors.append("Missing skills/spec-ops/SKILL.md")
+    else:
+        fm = parse_frontmatter(skill_path.read_text(encoding="utf-8"))
+        if fm.get("name") != "spec-ops":
+            errors.append(f"SKILL.md name mismatch: {fm.get('name')!r}")
+
+    for ref in (
+        "skills/spec-ops/references/doctrine-comms.md",
+        "skills/spec-ops/references/domains/slr-academic.md",
+        "skills/spec-ops/references/domains/engineering-physics.md",
+        "skills/spec-ops/references/domains/mech-cad.md",
+        "skills/spec-ops/references/domains/fea-cfd.md",
+        "skills/spec-ops/references/domains/hw-fpga.md",
+    ):
+        if not (ROOT / ref).is_file():
+            errors.append(f"Missing reference file: {ref}")
+
+    # 5. Scan for forbidden binaries, bytecode, personal paths, or secrets
+    for path in ROOT.rglob("*"):
+        if ".git" in path.parts:
+            continue
+        if path.is_dir() and path.name == "__pycache__":
+            errors.append(f"Forbidden bytecode directory: {path.relative_to(ROOT)}")
+            continue
+        if not path.is_file():
+            continue
+        if path.suffix.lower() in FORBIDDEN_EXTENSIONS:
+            errors.append(f"Forbidden binary/bytecode file: {path.relative_to(ROOT)}")
+            continue
+        if path.name == "validate_package.py":
+            continue
+        if path.suffix.lower() in {".md", ".json", ".py", ".svg", ".txt", ".yml", ".yaml"}:
+            content = path.read_text(encoding="utf-8", errors="ignore")
+            for pattern, label in FORBIDDEN_PATTERNS:
+                if re.search(pattern, content):
+                    errors.append(f"{path.relative_to(ROOT)} matched forbidden pattern ({label})")
+
+    if errors:
+        print("VALIDATION FAILED:")
+        for err in errors:
+            print(f"  - {err}")
+        return 1
+
+    rules_sz = rules_path.stat().st_size
+    agents_sz = sum((ROOT / "agents" / f"{n}.md").stat().st_size for n in EXPECTED_AGENTS)
+    print(f"VALIDATION PASS: task-force/spec-ops v1.0 | 8 agents ({agents_sz} B), rules ({rules_sz} B), 0 leaks, 0 binaries.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

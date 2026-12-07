@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Backups, logs, scratch
+*.bak
+*.log
+scratch/
+.DS_Store
+Thumbs.db
+
+# Secrets & local overrides
+.env
+.env.*
+*.key
+*.pem
