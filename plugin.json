@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "task-force",
   "displayName": "Task Force (Spec-Ops C2)",
-  "version": "1.0.0",
+  "version": "0.3.0",
   "description": "General-purpose NATO phonetic C2 multi-agent plugin (Alpha through Hotel) executing Tier-1 Special Operations (spec-ops) doctrine: Mission Command, F3EAD, ACP-125 Radio Discipline, PACE fallback, ROE/Go-No-Go gates, and optional domain packs.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

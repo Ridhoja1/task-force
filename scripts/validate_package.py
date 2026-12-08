@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package validator for task-force (spec-ops v1.0).
+"""Package validator for task-force (spec-ops v0.3).
 
 Checks manifest schemas, agent frontmatter & read-only invariants, prompt byte
 budgets, forbidden local personal paths/secrets, and zero binary/bytecode files.
@@ -59,14 +59,14 @@ def main() -> int:
             if len(data.get("suggestedPrompts", [])) > 3:
                 errors.append("plugin.json suggestedPrompts exceeds 3 items")
 
-    # 2. Rules byte budget
+    # 2. Rules & doctrine byte budgets (token-efficiency floor)
     rules_path = ROOT / "rules" / "AGENTS.md"
     if not rules_path.is_file():
         errors.append("Missing rules/AGENTS.md")
     else:
         size = rules_path.stat().st_size
-        if size > 1900:
-            errors.append(f"rules/AGENTS.md too large: {size} B (budget <= 1900 B)")
+        if size > 1500:
+            errors.append(f"rules/AGENTS.md too large: {size} B (budget <= 1500 B)")
 
     # 3. Agents frontmatter, model: inherit, byte budget, and hotel read-only
     for name in EXPECTED_AGENTS:
@@ -80,8 +80,8 @@ def main() -> int:
             errors.append(f"agents/{name}.md frontmatter name mismatch: {fm.get('name')!r}")
         if fm.get("model") != "inherit":
             errors.append(f"agents/{name}.md must declare model: inherit")
-        if ap.stat().st_size > 2300:
-            errors.append(f"agents/{name}.md exceeds 2300 B budget ({ap.stat().st_size} B)")
+        if ap.stat().st_size > 1900:
+            errors.append(f"agents/{name}.md exceeds 1900 B budget ({ap.stat().st_size} B)")
         if name == "hotel":
             fm_block = text.split("---", 2)[1]
             for forbidden_tool in ("write_file", "edit_file"):
@@ -96,6 +96,11 @@ def main() -> int:
         fm = parse_frontmatter(skill_path.read_text(encoding="utf-8"))
         if fm.get("name") != "spec-ops":
             errors.append(f"SKILL.md name mismatch: {fm.get('name')!r}")
+        if skill_path.stat().st_size > 3400:
+            errors.append(f"SKILL.md too large: {skill_path.stat().st_size} B (budget <= 3400 B)")
+    comms_path = ROOT / "skills" / "spec-ops" / "references" / "doctrine-comms.md"
+    if comms_path.is_file() and comms_path.stat().st_size > 1800:
+        errors.append(f"doctrine-comms.md too large: {comms_path.stat().st_size} B (budget <= 1800 B)")
 
     for ref in (
         "skills/spec-ops/references/doctrine-comms.md",
@@ -136,7 +141,7 @@ def main() -> int:
 
     rules_sz = rules_path.stat().st_size
     agents_sz = sum((ROOT / "agents" / f"{n}.md").stat().st_size for n in EXPECTED_AGENTS)
-    print(f"VALIDATION PASS: task-force/spec-ops v1.0 | 8 agents ({agents_sz} B), rules ({rules_sz} B), 0 leaks, 0 binaries.")
+    print(f"VALIDATION PASS: task-force/spec-ops v0.3 | 8 agents ({agents_sz} B), rules ({rules_sz} B), skill ({skill_path.stat().st_size} B), comms ({comms_path.stat().st_size} B), 0 leaks, 0 binaries.")
     return 0
 
 

@@ -1,4 +1,4 @@
-"""Reference /run-workflow F3EAD templates for task-force (spec-ops v1.0).
+"""Reference /run-workflow F3EAD templates for task-force (spec-ops v0.3).
 
 Copy and adapt into an Antigravity `run_workflow` script. Uses only the
 documented workflow primitives (`agent`, `parallel`, `pipeline`, `phase`) and

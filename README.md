@@ -1,4 +1,4 @@
-# Task Force (`task-force` v1.0) — Spec-Ops C2 Plugin
+# Task Force (`task-force` v0.3) — Spec-Ops C2 Plugin
 
 General-purpose **NATO C2 multi-agent plugin (`task-force`)** executing **Tier-1 Special Operations (`spec-ops`)** doctrine for Antigravity CLI.
 
@@ -22,7 +22,7 @@ General-purpose **NATO C2 multi-agent plugin (`task-force`)** executing **Tier-1
 
 1. **Mission Command (Commander's Intent):** HQ issues Purpose + End State + ROE (`OPORD` / `FRAGO`) so operators exercise disciplined initiative without micromanagement chatter.
 2. **F3EAD Operational Cycle:** `Find` -> `Fix` -> `Finish` -> `Exploit/Analyze` -> `Disseminate`.
-3. **NATO ACP-125 Radio Discipline + BLUF + Brevity Codes:** Silent between routine tool calls, `BLUF` on line 1, `SITREP <= 1,500 chars`, standard codes (`WILCO`, `ROGER`, `HOLD`, `BINGO` = context near limit, `WINCHESTER` = retry circuit breaker exhausted), and **Auto-Clarity Break-Glass** for safety, approvals, and final deliverables.
+3. **NATO ACP-125 Strict Radio + Spawn Gate:** Direct HQ execution for small tasks (`<= 3` small files / `< 150` LOC) to avoid subagent token overhead; `BLUF` on line 1, wire-terse `<= 800` chars (hard cap `1,200` chars), zero empty template ceremony, standard codes (`WILCO`, `ROGER`, `HOLD`, `BINGO`, `WINCHESTER`), and **Auto-Clarity Break-Glass** for safety, approvals, and final deliverables.
 4. **PACE Fallback Plans:** Pre-defined `Primary -> Alternate -> Contingency -> Emergency` fallbacks for recon tools and model routing.
 5. **ROE & Go/No-Go Gates:** Explicit release authority for irreversible actions (`git commit/push`, `gh repo create`, hardware flash, destructive deletes) and hardware locks.
 6. **Murder Board & 4-Line AAR (Major Ops):** Pre-flight red-team plan review by `hotel` before expensive parallel runs, plus a 4-line post-mission *After Action Review* (`Planned / Actual / Sustain / Improve`).
@@ -36,6 +36,12 @@ agy plugin install /path/to/task-force
 ```
 
 Invoke on demand with `/task-force:spec-ops` (type `/spec` + Enter in CLI autocomplete). Optional domain packs live under `skills/spec-ops/references/domains/`.
+
+## Version History
+
+- **v0.1 (Alpha Prototype):** Initial multi-agent C2 prototype (`research-taskforce`) establishing NATO specialist roles and hardware locks.
+- **v0.2 (Alpha Spec-Ops Baseline):** General-purpose `task-force` / `/task-force:spec-ops` F3EAD + ACP-125 rewrite. Initial live A/B benchmarks revealed subagent over-dispatch on small multi-file tasks and output bloat from verbose ASCII templates.
+- **v0.3 (First Verified Release):** Added strict Subagent Spawn Gate (`<= 3` small files / `< 150` LOC run direct in HQ), compressed ACP-125 wire lexicon (`<= 800c` target, `1,200c` hard cap, `-59%` comms size), and clean isolated baseline benchmarks. Verified **100% pass rate (6/6)**, **-67% output chars**, **-10% to -12.5% completion tokens**, and **-27.3% agentic wall-clock time** vs isolated baseline — see [benchmarks/BENCHMARK_REPORT_v0.3.md](./benchmarks/BENCHMARK_REPORT_v0.3.md).
 
 ## Validation
 
