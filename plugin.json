@@ -2,12 +2,12 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "task-force",
   "displayName": "Task Force (Spec-Ops C2)",
-  "version": "0.3.0",
-  "description": "General-purpose NATO phonetic C2 multi-agent plugin (Alpha through Hotel) executing Tier-1 Special Operations (spec-ops) doctrine: Mission Command, F3EAD, ACP-125 Radio Discipline, PACE fallback, ROE/Go-No-Go gates, and optional domain packs.",
+  "version": "0.3.1",
+  "description": "General-purpose NATO phonetic C2 multi-agent plugin (Alpha through Juliet) executing Tier-1 Special Operations (spec-ops) doctrine across research, finance/accounting, science, software, design, and engineering: Mission Command, F3EAD, ACP-125 Radio Discipline, Neon/Helium default Model PACE, long-horizon BINGO ledgers, ROE gates, and on-demand domain packs.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Invoke /task-force:spec-ops: run Alpha + Bravo in parallel (Find/Fix + OPORD), then gate with Hotel",
-    "Invoke /task-force:spec-ops [pro/flash]: dispatch Foxtrot for minimal-diff build and Hotel for IG review",
+    "Invoke /task-force:spec-ops: run Alpha + Bravo + Juliet in parallel for multi-source research, then gate with Hotel",
+    "Invoke /task-force:spec-ops: run India for accounting reconciliation and Golf for executive memo, audited by Hotel",
     "Invoke /task-force:spec-ops: run Charlie then Delta sequentially on exclusive locks, audited by Hotel"
   ],
   "author": "Ridho Jati Engineering Lab",
@@ -20,6 +20,7 @@
     "nato-c2",
     "radio-discipline",
     "f3ead",
+    "long-horizon",
     "subagents"
   ]
 }

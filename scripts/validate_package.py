@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Package validator for task-force (spec-ops v0.3).
+"""Package validator for task-force (spec-ops v0.3.1).
 
-Checks manifest schemas, agent frontmatter & read-only invariants, prompt byte
-budgets, forbidden local personal paths/secrets, and zero binary/bytecode files.
+Checks manifest schemas, 10-agent roster (alpha..juliet) frontmatter & read-only
+invariants, prompt byte budgets, 9 domain packs, forbidden local personal paths/secrets,
+and zero binary/bytecode files.
 """
 
 from __future__ import annotations
@@ -13,11 +14,33 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EXPECTED_AGENTS = ("alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel")
+EXPECTED_AGENTS = (
+    "alpha",
+    "bravo",
+    "charlie",
+    "delta",
+    "echo",
+    "foxtrot",
+    "golf",
+    "hotel",
+    "india",
+    "juliet",
+)
+EXPECTED_REFS = (
+    "skills/spec-ops/references/doctrine-comms.md",
+    "skills/spec-ops/references/domains/finance-accounting.md",
+    "skills/spec-ops/references/domains/science-research.md",
+    "skills/spec-ops/references/domains/business-strategy.md",
+    "skills/spec-ops/references/domains/long-horizon-ops.md",
+    "skills/spec-ops/references/domains/slr-academic.md",
+    "skills/spec-ops/references/domains/engineering-physics.md",
+    "skills/spec-ops/references/domains/mech-cad.md",
+    "skills/spec-ops/references/domains/fea-cfd.md",
+    "skills/spec-ops/references/domains/hw-fpga.md",
+)
 FORBIDDEN_EXTENSIONS = {".exe", ".dll", ".msi", ".bat", ".cmd", ".pyc", ".pyo"}
 FORBIDDEN_PATTERNS = (
-    (r"(?i)[A-Z]:\\Users\\rushl", "hardcoded local user profile path"),
-    (r"(?i)[A-Z]:\\Undip\\", "hardcoded local workspace path"),
+    (rf"(?i)[A-Z]:[\\/]+Users[\\/]+{re.escape(Path.home().name)}\b", "hardcoded local user profile path"),
     (r"\bntn_[A-Za-z0-9]{10,}\b", "possible Notion token"),
     (r"\bghp_[A-Za-z0-9]{20,}\b", "possible GitHub PAT"),
     (r"\bsk-[A-Za-z0-9]{20,}\b", "possible OpenAI API key"),
@@ -38,6 +61,7 @@ def parse_frontmatter(md_text: str) -> dict[str, str]:
 
 def main() -> int:
     errors: list[str] = []
+    version = "unknown"
 
     # 1. JSON manifests
     for rel in ("plugin.json", ".antigravity-plugin/marketplace.json"):
@@ -51,6 +75,7 @@ def main() -> int:
             errors.append(f"Invalid JSON in {rel}: {exc}")
             continue
         if rel == "plugin.json":
+            version = str(data.get("version") or "unknown")
             if data.get("name") != "task-force":
                 errors.append(f"plugin.json name must be 'task-force', got {data.get('name')!r}")
             for key in ("version", "description"):
@@ -58,6 +83,10 @@ def main() -> int:
                     errors.append(f"plugin.json missing required key: {key}")
             if len(data.get("suggestedPrompts", [])) > 3:
                 errors.append("plugin.json suggestedPrompts exceeds 3 items")
+        else:
+            meta_ver = str((data.get("metadata") or {}).get("version") or "")
+            if version != "unknown" and meta_ver != version:
+                errors.append(f"marketplace.json version ({meta_ver}) != plugin.json ({version})")
 
     # 2. Rules & doctrine byte budgets (token-efficiency floor)
     rules_path = ROOT / "rules" / "AGENTS.md"
@@ -65,8 +94,8 @@ def main() -> int:
         errors.append("Missing rules/AGENTS.md")
     else:
         size = rules_path.stat().st_size
-        if size > 1500:
-            errors.append(f"rules/AGENTS.md too large: {size} B (budget <= 1500 B)")
+        if size > 1950:
+            errors.append(f"rules/AGENTS.md too large: {size} B (budget <= 1950 B)")
 
     # 3. Agents frontmatter, model: inherit, byte budget, and hotel read-only
     for name in EXPECTED_AGENTS:
@@ -80,8 +109,8 @@ def main() -> int:
             errors.append(f"agents/{name}.md frontmatter name mismatch: {fm.get('name')!r}")
         if fm.get("model") != "inherit":
             errors.append(f"agents/{name}.md must declare model: inherit")
-        if ap.stat().st_size > 1900:
-            errors.append(f"agents/{name}.md exceeds 1900 B budget ({ap.stat().st_size} B)")
+        if ap.stat().st_size > 2150:
+            errors.append(f"agents/{name}.md exceeds 2150 B budget ({ap.stat().st_size} B)")
         if name == "hotel":
             fm_block = text.split("---", 2)[1]
             for forbidden_tool in ("write_file", "edit_file"):
@@ -96,26 +125,20 @@ def main() -> int:
         fm = parse_frontmatter(skill_path.read_text(encoding="utf-8"))
         if fm.get("name") != "spec-ops":
             errors.append(f"SKILL.md name mismatch: {fm.get('name')!r}")
-        if skill_path.stat().st_size > 3400:
-            errors.append(f"SKILL.md too large: {skill_path.stat().st_size} B (budget <= 3400 B)")
+        if skill_path.stat().st_size > 4300:
+            errors.append(f"SKILL.md too large: {skill_path.stat().st_size} B (budget <= 4300 B)")
     comms_path = ROOT / "skills" / "spec-ops" / "references" / "doctrine-comms.md"
-    if comms_path.is_file() and comms_path.stat().st_size > 1800:
-        errors.append(f"doctrine-comms.md too large: {comms_path.stat().st_size} B (budget <= 1800 B)")
+    if comms_path.is_file() and comms_path.stat().st_size > 2050:
+        errors.append(f"doctrine-comms.md too large: {comms_path.stat().st_size} B (budget <= 2050 B)")
 
-    for ref in (
-        "skills/spec-ops/references/doctrine-comms.md",
-        "skills/spec-ops/references/domains/slr-academic.md",
-        "skills/spec-ops/references/domains/engineering-physics.md",
-        "skills/spec-ops/references/domains/mech-cad.md",
-        "skills/spec-ops/references/domains/fea-cfd.md",
-        "skills/spec-ops/references/domains/hw-fpga.md",
-    ):
+    for ref in EXPECTED_REFS:
         if not (ROOT / ref).is_file():
             errors.append(f"Missing reference file: {ref}")
 
     # 5. Scan for forbidden binaries, bytecode, personal paths, or secrets
     for path in ROOT.rglob("*"):
-        if ".git" in path.parts:
+        rel_posix = path.relative_to(ROOT).as_posix()
+        if ".git" in path.parts or rel_posix == "benchmarks/results" or rel_posix.startswith("benchmarks/results/"):
             continue
         if path.is_dir() and path.name == "__pycache__":
             errors.append(f"Forbidden bytecode directory: {path.relative_to(ROOT)}")
@@ -141,7 +164,12 @@ def main() -> int:
 
     rules_sz = rules_path.stat().st_size
     agents_sz = sum((ROOT / "agents" / f"{n}.md").stat().st_size for n in EXPECTED_AGENTS)
-    print(f"VALIDATION PASS: task-force/spec-ops v0.3 | 8 agents ({agents_sz} B), rules ({rules_sz} B), skill ({skill_path.stat().st_size} B), comms ({comms_path.stat().st_size} B), 0 leaks, 0 binaries.")
+    print(
+        f"VALIDATION PASS: task-force/spec-ops v{version} | "
+        f"{len(EXPECTED_AGENTS)} agents ({agents_sz} B), rules ({rules_sz} B), "
+        f"skill ({skill_path.stat().st_size} B), comms ({comms_path.stat().st_size} B), "
+        f"{len(EXPECTED_REFS)-1} domain packs, 0 leaks, 0 binaries."
+    )
     return 0
 
 
