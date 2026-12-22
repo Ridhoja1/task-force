@@ -51,8 +51,9 @@ Complete record of architectural changes, empirical benchmark findings, bug fixe
 
 ---
 
-## Candidate Roadmap for `v0.4.0`
+## Candidate Roadmap for `v0.4.0` (Incorporating `v0.3.2` External Audit)
 
-1. Run full statistical cross-model benchmark (`--runs 3 --rotate --arms baseline,brief,spec-ops`) across Antigravity (`Gemini`), Claude Code (`Sonnet`/`Haiku`), OpenAI Codex (`GPT`), and local Ollama (`Qwen3`/`DeepSeek`).
-2. Add optional LLM-as-a-judge completeness & over-engineering pass (inspired by `ponytail/benchmarks/agentic/judge.py` & `complete.py`) for open-ended design/research deliverables.
-3. Evaluate native Claude Code / OpenCode plugin packaging manifests alongside Antigravity `plugin.json` for 1-command cross-harness installation.
+1. **Clean-Home Isolated Statistical Re-Benchmark:** Isolate baseline runs under a clean `HOME`/`USERPROFILE` or container (so disabled plugin files are never on disk) and execute `--runs 3 --rotate --arms baseline,brief,spec-ops,spec-ops-nohooks` across Antigravity (`Gemini`), Claude Code (`Sonnet`/`Haiku`), OpenAI Codex (`GPT`), and local Ollama (`Qwen3`/`DeepSeek`).
+2. **Least-Privilege Toolsets & Hard Read-Only `hotel`:** Narrow per-agent tool lists (e.g., `alpha` scouting tools) and investigate hard read-only enforcement for `hotel` beyond instruction-level constraints; extend ROE gate coverage to MCP write tools.
+3. **Stronger Semantic Graders & Plugin Packaging:** Harden keyword graders (`t4`, `t7`) against negation/denial responses, add optional LLM-as-a-judge completeness checks, decouple `benchmarks/` history from the installed plugin footprint, and refine `text_hygiene.py` risk scoring & Unicode handling (emoji/ZWJ preservation).
+4. **Cross-Harness Packaging:** Evaluate native Claude Code / OpenCode plugin manifests alongside Antigravity `plugin.json` for 1-command cross-harness installation.

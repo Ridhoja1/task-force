@@ -51,11 +51,13 @@ All benchmarks run live headless Antigravity CLI (`agy --output-format json`) se
 | :--- | :---: | :---: | :---: | :---: |
 | **Core Footprint (`AGENTS` / `SKILL`)** | `1,835 B` / `4,632 B` | `1,451 B` / `3,367 B` | `1,873 B` / `4,158 B` | **`1,643 B` (-12.3%) / `3,496 B` (-15.9%)** |
 | **Roster / Hooks / Domain Packs** | 8 / 0 / 5 | 8 / 0 / 5 | 10 / 0 / 9 | **10 / 3 (`< 12 ms`) / 9 + 6 Battle Drills** |
-| **Agentic A/B Output Delta (`hooks OFF`)** | `+60.6%` | `-10.7%` | `-21.0%` | **`-32.6%` vs `v0.3.1` (`-47.6%` thinking, `-22.9%` time; `5/5` PASS)** |
-| **Smart-Gate Hooks Impact (`t1+t4+t7+t8`)** | — | — | `22,405` tok · `222.0s` | **`13,016` tok (-41.9% vs `v0.3.1` / -8.0% vs OFF) · `151.9s` (-31.6%)** |
-| **Test Suite v2 Smoke (`t9`–`t12`, `n=1`)** | — | — | — | **`-8.5%` out tok · `-10.5%` think · `-6.6%` time · `-16.1%` chars (`0` false-spawns)** |
-| **Promptfoo Pass (`core` / `strict radio`)** | `4/6` / `4/6` | `6/6` / `6/6` | `10/10` / `10/10` | **`11/12` / `12/12` (`100%`) vs baseline `9/12`** |
-| **Promptfoo Compression & Latency** | `-14%` / `+20%` | `-67%` / `-20%` lat | `-58%` / `-25%` lat | **`-62.0%` chars / `-31.1%` latency / `-17.0%` to `-24.1%` comp tok** |
+| **Agentic A/B Output Delta (`hooks OFF`, `n=1`)** | `+60.6%` | `-10.7%` | `-21.0%` | **`-32.6%` vs `v0.3.1` (`-47.6%` thinking, `-22.9%` time; `5/5` PASS)** *(provisional `n=1`)* |
+| **Smart-Gate Hooks (`t1+t4+t7+t8` vs full 5-task)** | — | — | `22,405` tok · `222.0s` | **4-task `13,016` tok · `151.9s`; full 5-task `30,078` tok · `296s` (`n=1` unconfirmed — see report)** |
+| **Test Suite v2 Smoke (`t9`–`t12`, `n=1`)** | — | — | — | **`-8.5%` out tok · `-10.5%` think · `-6.6%` time · `-16.1%` chars (`0` false-spawns; `n=1` smoke)** |
+| **Promptfoo Pass (`core` / `strict radio`)** | `4/6` / `4/6` | `6/6` / `6/6` | `10/10` / `10/10` | **`11/12` / `12/12` vs baseline `9/12`** *(all 3 baseline fails were length caps)* |
+| **Promptfoo Compression & Latency** | `-14%` / `+20%` | `-67%` / `-20%` lat | `-58%` / `-25%` lat | **`-62%` chars (`-63%` on 7 clean cases; latency gain unconfirmed pending clean-home re-run)** |
+
+> **Methodological Caveat (`v0.3.2` External Audit):** All `v0.3.2` live figures above are **`n=1` provisional runs** prior to `--runs 3 --rotate` statistical validation. The full 5-task `hooks ON` run (`30,078` tok / `296s` with tuned `t7`; `53,301` tok / `470s` before `MIN_FILES=4` tuning) did not beat `hooks OFF` (`24,166` tok / `252s`) once single-run `t6` variance is included, and 5/12 Promptfoo baseline runs accessed on-disk plugin files despite `agy plugin disable`. See [BENCHMARK_REPORT_v0.3.2.md](./benchmarks/BENCHMARK_REPORT_v0.3.2.md) for full raw disclosures.
 
 ### Reports, Research & Archived Test History
 
@@ -107,9 +109,7 @@ python -B scripts/validate_package.py
 agy plugin validate .
 
 # 2. Run offline deterministic selftests (0 LLM calls)
-python -B hooks/ipb_map.py --selftest
-python -B hooks/bingo_watchdog.py --selftest
-python -B hooks/roe_gate.py --selftest
+python -B scripts/test_hooks.py
 python -B benchmarks/agentic/fixtures_gen.py --selftest
 python -B benchmarks/agentic/run_ab.py --selftest
 python -B benchmarks/agentic/run_marathon.py --selftest

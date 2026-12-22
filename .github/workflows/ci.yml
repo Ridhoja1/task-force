@@ -1,0 +1,44 @@
+name: CI — Offline Validation & Selftests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Package & Manifest Validator
+        run: python -B scripts/validate_package.py
+
+      - name: Lifecycle Hooks Full Regression Suite
+        run: python -B scripts/test_hooks.py
+
+      - name: Toggle Hooks CLI Check
+        run: python -B scripts/toggle_hooks.py status
+
+      - name: Benchmark Fixtures, Graders, Runners & Marathon Selftests
+        run: |
+          python -B benchmarks/agentic/fixtures_gen.py --selftest
+          python -B benchmarks/agentic/run_ab.py --selftest
+          python -B benchmarks/agentic/run_marathon.py --selftest
+          python -B benchmarks/archive_cleanup.py --selftest
+
+      - name: Promptfoo Metrics Runtime Check
+        run: node benchmarks/promptfoo/selftest_metrics.js

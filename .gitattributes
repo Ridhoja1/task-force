@@ -1,0 +1,9 @@
+# Enforce consistent LF line endings so byte-budget checks match across Windows, macOS, and Linux
+*.md text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.js text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.sh text eol=lf
+*.example text eol=lf

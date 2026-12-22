@@ -70,6 +70,11 @@ FORBIDDEN_PATTERNS = (
 )
 
 
+def lf_byte_size(path: Path) -> int:
+    """Measure UTF-8 byte size normalized to LF so Windows CRLF checkouts match Linux budgets."""
+    return len(path.read_bytes().replace(b"\r\n", b"\n"))
+
+
 def parse_frontmatter(md_text: str) -> dict[str, str]:
     match = re.match(r"^---\r?\n(.*?)\r?\n---", md_text, re.DOTALL)
     if not match:
@@ -116,7 +121,7 @@ def main() -> int:
     if not rules_path.is_file():
         errors.append("Missing rules/AGENTS.md")
     else:
-        size = rules_path.stat().st_size
+        size = lf_byte_size(rules_path)
         if size > 1650:
             errors.append(f"rules/AGENTS.md too large: {size} B (budget <= 1650 B)")
 
@@ -132,8 +137,9 @@ def main() -> int:
             errors.append(f"agents/{name}.md frontmatter name mismatch: {fm.get('name')!r}")
         if fm.get("model") != "inherit":
             errors.append(f"agents/{name}.md must declare model: inherit")
-        if ap.stat().st_size > 2150:
-            errors.append(f"agents/{name}.md exceeds 2150 B budget ({ap.stat().st_size} B)")
+        ap_size = lf_byte_size(ap)
+        if ap_size > 2150:
+            errors.append(f"agents/{name}.md exceeds 2150 B budget ({ap_size} B)")
         if name == "hotel":
             fm_block = text.split("---", 2)[1]
             for forbidden_tool in ("write_file", "edit_file"):
@@ -148,11 +154,12 @@ def main() -> int:
         fm = parse_frontmatter(skill_path.read_text(encoding="utf-8"))
         if fm.get("name") != "spec-ops":
             errors.append(f"SKILL.md name mismatch: {fm.get('name')!r}")
-        if skill_path.stat().st_size > 3500:
-            errors.append(f"SKILL.md too large: {skill_path.stat().st_size} B (budget <= 3500 B)")
+        skill_size = lf_byte_size(skill_path)
+        if skill_size > 3500:
+            errors.append(f"SKILL.md too large: {skill_size} B (budget <= 3500 B)")
     comms_path = ROOT / "skills" / "spec-ops" / "references" / "doctrine-comms.md"
-    if comms_path.is_file() and comms_path.stat().st_size > 2350:
-        errors.append(f"doctrine-comms.md too large: {comms_path.stat().st_size} B (budget <= 2350 B)")
+    if comms_path.is_file() and lf_byte_size(comms_path) > 2350:
+        errors.append(f"doctrine-comms.md too large: {lf_byte_size(comms_path)} B (budget <= 2350 B)")
 
     for ref in EXPECTED_REFS:
         if not (ROOT / ref).is_file():
@@ -215,12 +222,12 @@ def main() -> int:
             print(f"  - {err}")
         return 1
 
-    rules_sz = rules_path.stat().st_size
-    agents_sz = sum((ROOT / "agents" / f"{n}.md").stat().st_size for n in EXPECTED_AGENTS)
+    rules_sz = lf_byte_size(rules_path)
+    agents_sz = sum(lf_byte_size(ROOT / "agents" / f"{n}.md") for n in EXPECTED_AGENTS)
     print(
         f"VALIDATION PASS: task-force/spec-ops v{version} | "
         f"{len(EXPECTED_AGENTS)} agents ({agents_sz} B), rules ({rules_sz} B), "
-        f"skill ({skill_path.stat().st_size} B), comms ({comms_path.stat().st_size} B), "
+        f"skill ({lf_byte_size(skill_path)} B), comms ({lf_byte_size(comms_path)} B), "
         f"{hook_count} hooks, {len(EXPECTED_REFS)-2} domain packs + battle-drills, 0 leaks, 0 binaries."
     )
     return 0

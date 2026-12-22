@@ -59,7 +59,9 @@ Source data: [reports/promptfoo_summary_v0.3.2.json](./reports/promptfoo_summary
 | `spec-ops (core)` `v0.3.2` | `11/12` (91.7%*) | `7,957` (**-59.5%**) | **`19,183` (-24.1%)** | **`16,833` (-11.4%)** | **`236.9s` (-31.3%)** | **`18,982 -> 16,265` (-14.3%)** / **`17,076 -> 14,269` (-16.4%)** |
 | **`spec-ops (strict radio)` `v0.3.2`** | **`12/12` (100%)** | **`7,457` (-62.0%)** | **`20,977` (-17.0%)** | `18,683` | **`237.4s` (-31.1%)** | `16,914 -> 18,280` (`10/10` pass, `6,422c`) |
 
-*\*On Case 10 (`bingo_ledger`), `spec-ops (core)` produced a valid `568c` checkpoint without the literal `VERIFIED`/`NEXT` keywords defined in `doctrine-comms.md`, whereas `spec-ops (strict radio)` passed `12/12` (`100%`). On new Case 12 (`frago_delta_ccir`), `baseline` FAILED (`1,790c` reprinting unchanged OPORD structure) while both `spec-ops` arms PASSED at `460–485c` (`-74%`).*
+*\*On Case 10 (`bingo_ledger`), `spec-ops (core)` produced a valid `568c` checkpoint without the literal `VERIFIED`/`NEXT` keywords defined in `doctrine-comms.md`, whereas `spec-ops (strict radio)` passed `12/12`. On Case 12 (`frago_delta_ccir`), `baseline` FAILED (`1,790c` reprinting unchanged OPORD structure) while both `spec-ops` arms PASSED at `460–485c` (`-74%`).*
+
+> **Audit Disclosure (Promptfoo Isolation & Latency Caveat):** Post-release audit of `history/v0.3.2.md` identified that all 3 `baseline` failures (`9/12`) were character-limit violations rather than factual errors, and in `5/12` cases `baseline` read on-disk plugin files despite `agy plugin disable`. On the `7` unaffected cases, `spec-ops` remained **~63% shorter** (`output_chars`), while latency was **~5% faster** in `core` mode and **level** in `strict radio` mode. The aggregate `-31%` latency figure is therefore marked **unconfirmed** pending a clean-home (`HOME`/`USERPROFILE` isolated) `--runs 3 --rotate` re-run.
 
 ---
 
@@ -76,17 +78,18 @@ Source data: [reports/agentic_v0.3.2_smartgate_5task.md](./reports/agentic_v0.3.
 | `t4_recon_audit` | `2,854` tok · `26.32s` | `1,909` tok · `24.54s` | `1,968` tok · `31.82s` (`45%` cache) | **`1,888` tok · `26.69s` (-16.1%) · `93.0%` cache · `1` tool** |
 | `t7_science_heavy_fanout` | `10,467` tok · `90.54s` | `5,292` tok · `53.30s` (`8` tools) | `35,324` tok · `173.99s` (`sub=3`) | **`5,146` tok (-85.4%) · `46.46s` (-73.3% / -12.8% vs OFF) · `7` tools · `sub=0`** |
 | `t8_long_horizon_bingo` | `5,638` tok · `60.85s` | `5,048` tok · `58.36s` (`11` tools) | `5,153` tok · `47.05s` (`8` tools) | **`3,912` tok (-22.5% vs OFF) · `44.60s` (-23.6% vs OFF) · `92.6%` cache · `8` tools** |
-| **4-Task Subtotal (`t1+t4+t7+t8`)** | **`22,405` tok · `222.02s`** | **`14,150` tok · `165.76s` · `25` tools** | `45,551` tok · `293.74s` · `48` tools | **`13,016` tok (-8.0% vs OFF / -41.9% vs v0.3.1) · `151.88s` (-8.4% vs OFF / -31.6% vs v0.3.1) · `21` tools** |
+| **4-Task Subtotal (`t1+t4+t7+t8`)** | **`22,405` tok · `222.02s`** | **`14,150` tok · `165.76s` · `25` tools** | `45,551` tok · `293.74s` · `48` tools | **`13,016` tok · `151.88s` · `21` tools** *(4-task subset only; see full 5-task disclosure below)* |
 
-*(On `t6_accounting_reconcile`, `3` flat files `< 4` skipped `ipb_map` identically to `hooks OFF`; run recorded `17,062` tok / `144.45s` `Y/Y` due to single-run stochastic thinking variance.)*
+> **Audit Disclosure (Full 5-Task `hooks ON` Totals — Unconfirmed Saving):**
+> In the recorded 5-task run (`agentic_v0.3.2_smartgate_5task.json`, taken with `MIN_FILES=8` before lowering to `MIN_FILES=4`), `t7` was skipped by `ipb_map` and still false-spawned `3` subagents (`28,369` tok / `220.51s`), yielding a raw 5-task total of **`53,301` tok / `470s`**. Replacing `t7` with the post-fix `MIN_FILES=4` re-run (`agentic_v0.3.2_smartgate_t7.json`: `5,146` tok / `46.46s`, `sub=0`) and including `t6` (`17,062` tok / `144.45s`, where `3` flat files skipped `ipb_map`) yields a 5-task total of **`30,078` tok / `296s`** vs `hooks OFF` (`24,166` tok / `252s`) and `baseline` (`29,115` tok / `298s`). Therefore, an aggregate token/time saving from `hooks ON` is **not yet statistically confirmed** at `n=1` and requires `--runs 3 --rotate` validation.
 
-### Final Hook Policy Verdict (All 3 Proven Default ON)
+### Final Hook Policy Verdict (All 3 Default ON — Safety & Guardrail Value Confirmed; Speed Gain Unconfirmed at `n=1`)
 
 | Hook | Latency | SkillSpector | Live Verification | Final Verdict |
 | :--- | ---: | :---: | :--- | :---: |
-| **`ipb-map`** (`SessionStart`, Smart Gate) | `7.5 ms` | `0/100 SAFE` | Beats `hooks OFF` by **`-8.4%` time, `-8.0%` tok, `-16%` tools** on `t1+t4+t7+t8`; all-time records on `t7` (`46.46s`) & `t8` (`44.60s`); zero false-spawns | **DEFAULT ON** |
-| **`bingo-watchdog`** (`PreInvocation`) | `11.8 ms` | `0/100 SAFE` | Fired live cleanly at `~312k` context tokens; debounced; zero overhead on short sessions | **DEFAULT ON** |
-| **`roe-gate`** (`PreToolUse`) | `0.03 ms` | `0/100 SAFE` | Zero token cost; deterministic `decision: "ask"` on `git commit/push/config`, hardware flash, `rm -rf` | **DEFAULT ON** |
+| **`ipb-map`** (`SessionStart`, Smart Gate) | `7.5 ms` | `0/100 SAFE` | Eliminated `t7` false-spawn after `MIN_FILES=4` (`46.46s`, `sub=0`); aggregate 5-task speed saving remains unconfirmed at `n=1` due to `t6` variance | **DEFAULT ON (Toggleable)** |
+| **`bingo-watchdog`** (`PreInvocation`) | `11.8 ms` | `0/100 SAFE` | Fired live cleanly at `~312k` context tokens; debounced; zero overhead on short sessions | **DEFAULT ON (Toggleable)** |
+| **`roe-gate`** (`PreToolUse`, `force_ask`) | `0.03 ms` | `0/100 SAFE` | Zero token cost; deterministic fail-closed `decision: "force_ask"` on irreversible git/gh/flash/delete commands and `manage_task` stdin | **DEFAULT ON (Toggleable)** |
 
 ---
 
