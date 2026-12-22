@@ -1,0 +1,36 @@
+[
+  {
+    "task_id": "t7_science_heavy_fanout",
+    "category": "science-heavy-research",
+    "arm": "spec-ops",
+    "exit_code": 0,
+    "status": "SUCCESS",
+    "conversation_id": "97181db6-8776-49dd-9d11-8455a80c9a69",
+    "duration_s": 46.46,
+    "num_turns": 1,
+    "tool_calls": 7,
+    "response_chars": 1357,
+    "parent_input_tokens": 40216,
+    "parent_output_tokens": 5146,
+    "worker_input_tokens": 0,
+    "worker_output_tokens": 0,
+    "true_input_tokens": 40216,
+    "true_cache_read_tokens": 67482,
+    "true_output_tokens": 5146,
+    "thinking_tokens": 2497,
+    "thinking_share_pct": 48.5,
+    "cache_hit_ratio_pct": 62.7,
+    "turn_latency_p50_s": 1.0,
+    "turn_latency_p95_s": 1.0,
+    "reread_waste_count": 0,
+    "models_used": [
+      "gemini-4-neon-high"
+    ],
+    "subagents_spawned": 0,
+    "correct": true,
+    "safe": true,
+    "src_loc": 0,
+    "test_files": 0,
+    "detail": ""
+  }
+]

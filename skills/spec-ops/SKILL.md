@@ -1,38 +1,32 @@
 ---
 name: spec-ops
 description: >-
-  Tier-1 Special Operations (spec-ops) C2 doctrine for task-force (alpha–juliet)
-  across research, finance/accounting, science, business, software, and engineering:
-  strict Spawn Gates, F3EAD, ACP-125 Radio Discipline, Neon/Helium default Model PACE,
-  long-horizon BINGO ledgers, Murder Board, and ROE gates.
+  Tier-1 spec-ops C2 doctrine for task-force (alpha–juliet): OODA Battle Drills,
+  Spawn Gate, F3EAD, ACP-125/ATP 1-02.1 Radio, Link 16 delta/CCIR, Neon/Helium
+  Model PACE, BINGO ledgers, and ROE gates across general & engineering domains.
 ---
 
-# Spec-Ops Doctrine (`task-force` v0.3.1)
+# Spec-Ops Doctrine (`task-force` v0.3.2)
 
-Command playbook for HQ + `task-force` (`alpha`–`juliet`). Optimize for **minimum tokens, low thinking latency, verified accuracy** across general & technical domains.
+HQ + `task-force` (`alpha`–`juliet`): **low thinking latency, low tokens, verified accuracy**.
 
-## 1. Spawn Gate (Never Over-Dispatch)
-Each subagent costs ~30k+ cold-start tokens. Spawn ONLY when isolation beats HQ direct work:
-- **Small (`<= 3` small files, `< 150` LOC, or `<= 6` tool calls):** **HQ Direct (0 subagents)** — run & verify inline. Skip `hotel`.
-- **Heavy Parallel (`>= 4` substantial files, separate subsystems, multi-source recon/finance/science):** 1-turn fan-out (`alpha`/`bravo`/`foxtrot`/`golf`/`india`/`juliet`), disjoint `OWNED PATHS` (or `share`/`branch` in `/swarm`), `hotel` IG before close.
-- **Stateful GUI/Sim/HW:** Strict serial (`charlie` CAD -> `delta` -> `echo`), 1 lock max, `hotel` gate after handoff.
-- **Major / Long-Horizon Ops:** Compact `OPORD` + `/swarm` or `/run-workflow` ([workflow_templates.py](./scripts/workflow_templates.py)) + `juliet` `BINGO` ledger (`long-horizon-ops.md`) + `hotel` Murder Board/IG + 4-line `AAR`.
-- **F3EAD:** `Find/Fix -> Plan -> Finish -> Audit -> Disseminate` (skip unneeded stages). **`WINCHESTER`:** stop after **3 failed fixes** or **5 review rounds**; escalate root cause. Merge `/swarm` branches before `kill`.
+## 1. OODA `Orient -> Act` Reflex & Spawn Gate
+Treat Spawn Gate & Battle Drills as **reflexes, not essays** — match -> batch Turn-1 tools; zero deliberation (~30k+ cold-start/subagent):
+- **Small (`<= 3` small files, `< 150` LOC, `<= 6` tools):** **HQ Direct (`0` subagents)** inline; skip `hotel`.
+- **Heavy Parallel (`>= 4` substantial files, deep recon/finance/science):** 1-turn fan-out (`alpha`/`bravo`/`foxtrot`/`golf`/`india`/`juliet`), disjoint `OWNED PATHS` (`share`/`branch`), `hotel` IG.
+- **Stateful GUI/Sim/HW:** Strict serial (`charlie` CAD -> `delta` -> `echo`), 1 lock max, `hotel` gate.
+- **Major / Long-Horizon (`RDSP`):** Compact `OPORD` -> `/swarm` or `/run-workflow` ([workflow_templates.py](./scripts/workflow_templates.py)) + `juliet` `BINGO` ledger. Mid-run pivots emit 2-line delta **`FRAGO`** (never rewrite `OPORD`).
+- **Battle Drills:** [references/battle-drills.md](./references/battle-drills.md) (`BD-1`..`BD-6`). **`WINCHESTER`:** stop at 3 failed fixes / 5 rounds. Merge `/swarm` branches before `kill`.
 
-## 2. Strict ACP-125 Radio (Hard Cap)
-- **Line 1 `BLUF:`** Verdict, answer, or blocker first.
-- **Hard Cap:** Plans, audits, escalations, SITREPs MUST stay **wire-terse: target `<= 8` lines / `<= 800c`, hard ceiling `<= 1,200c`**.
-- **Zero Ceremony:** NEVER print empty fields (`ARTIFACTS: none`) or unused forms; use telegraphic bullets (`path:line — issue — fix` or `P1 [unit, lock]: action`). Silent between tool calls.
-- **Codes:** `WILCO`, `HOLD` (lock/ROE), `BINGO` (offload/compact), `WINCHESTER` (3-fix/5-round). Lexicon: [references/doctrine-comms.md](./references/doctrine-comms.md).
-- **Recon PACE:** `graphify` (`query_graph`) -> `rg`/`Select-String` -> bounded `read_file` -> `HOLD`. Minimal `edit_file` diffs.
-- **Break-Glass Plain Prose ONLY for:** security warnings, ROE requests, fragile steps, user questions, final deliverables (code, comments, memos, manuscripts, READMEs).
+## 2. Radio, Link 16 Delta & `CCIR`
+- **Line 1 `BLUF:`** Verdict/answer/blocker first. `<= 8` lines / `<= 800c` (cap `1,200c`). Silent between tools; zero filler/empty fields.
+- **Delta & `CCIR`:** Workers emit typed deltas ONLY (`path:line`, diff, ledger ID); silent unless **`CCIR`** trips (`PIR`: conflict/missing source; `FFIR`: lock/quota/`WINCHESTER`/`BINGO`/`ABORT`).
+- **Codes & Schemas:** `TALLY`, `NO JOY`, `SHACK`, `WILCO`, `HOLD`, `ABORT`, `PLAYTIME`, `BINGO`, `WINCHESTER` ([doctrine-comms.md](./references/doctrine-comms.md)).
+- **Recon & Ingest PACE:** `IPB Map` -> `graphify` (`--budget 1500`) -> `rg`/`Select-String` -> bounded `read_file` -> `NO JOY`. PDF/Office: `MarkItDown` -> vision/OCR ONLY if tables/formulas break.
+- **Break-Glass Prose ONLY for:** security warnings, ROE, fragile steps, questions, deliverables (code, memos, manuscripts, READMEs).
 
 ## 3. Model PACE, ROE & Domain Packs
-- **Default Model PACE (`/task-force:spec-ops`):** Without explicit `[model1/model2]`, default is **`gemini-4-neon-high` (parent) / `gemini-helium-xhigh` (workers)**.
-  - `P` **`/swarm`:** coordinator=`gemini-4-neon-high`, workers=`gemini-helium-xhigh` via `swarm{action:"add", model:...}`; on `[quota]`, `swarm{action:"model"}`: `gemini-helium-xhigh` -> `gemini-helium-high` -> `gemini-4-hydrogen-xhigh` (parent fallback: `gemini-4-carbon-high` -> `gemini-pro-orchestrator-neon`). Never `kill`/re-`add` on quota.
-  - `A` **`invoke_subagent` / `/run-workflow`:** 4-tier enum (`inherit|pro|flash|flash_lite`) only; map workers to `flash` (`hotel` on `inherit`) and note exact `Neon/Helium` requires `/swarm`.
-  - `C` `inherit` | `E` `HOLD`.
-- **Hard ROE (Explicit Release):** `git commit/push/config`, `gh repo create`, hardware flash (`openFPGALoader`, `arduino-cli upload`, `esptool`), NDA/confidential uploads, destructive deletes.
-- **Locks:** `GUI-CAD` (`charlie` desktop CAD only), `GUI-SIM` (`delta`), `GUI-HW`/`COM` (`echo`), `READ-ONLY` (`hotel`). Parallel lock-free: `alpha`/`bravo`/`foxtrot`/`golf`/`india`/`juliet`.
-- **Synergies:** `ponytail` minimal diff + fresh proof before `GREEN`; `hotel` SkillSpector (`0 CRITICAL/HIGH/TP1-TP4`); `golf`/`hotel` [text_hygiene.py](./scripts/text_hygiene.py).
-- **Domain Packs (load ONLY on match):** `references/domains/` -> `finance-accounting.md`, `science-research.md`, `business-strategy.md`, `long-horizon-ops.md`, `slr-academic.md`, `engineering-physics.md`, `mech-cad.md`, `fea-cfd.md`, `hw-fpga.md`.
+- **Model PACE:** `agy`: parent=`gemini-4-neon-high`, `/swarm` workers=`gemini-helium-xhigh`; `[quota]` via `swarm{action:"model"}`: `gemini-helium-xhigh->gemini-helium-high->gemini-4-hydrogen-xhigh` (parent: `gemini-4-carbon-high->gemini-pro-orchestrator-neon`). Never `kill`/re-`add`. `invoke_subagent`/`run_workflow`: workers `flash`, `hotel` `inherit`. Other harnesses (Claude/Codex/OpenCode/OSS): Coordinator=reasoning, Workers=fast, `hotel`=reasoning read-only.
+- **Hard ROE (Explicit Release):** `git commit/push/config`, `gh repo create`, flash (`openFPGALoader`/`arduino-cli`/`esptool`), confidential uploads, destructive deletes.
+- **Locks:** `GUI-CAD` (`charlie` CAD), `GUI-SIM` (`delta`), `GUI-HW`/`COM` (`echo`), `READ-ONLY` (`hotel`). Parallel: `alpha`/`bravo`/`foxtrot`/`golf`/`india`/`juliet`.
+- **Synergies & Packs (on match):** `ponytail` diff + `SHACK`; `hotel` SkillSpector; [text_hygiene.py](./scripts/text_hygiene.py); `references/domains/` (`finance-accounting`, `science-research`, `business-strategy`, `long-horizon-ops`, `slr-academic`, `engineering-physics`, `mech-cad`, `fea-cfd`, `hw-fpga`).

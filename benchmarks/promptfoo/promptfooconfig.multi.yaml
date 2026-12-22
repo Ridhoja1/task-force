@@ -1,0 +1,38 @@
+# Cross-Model Promptfoo Preset: Side-by-Side Matrix (Antigravity + Claude + OpenAI + Ollama)
+# Run: npx -y promptfoo@latest eval -c benchmarks/promptfoo/promptfooconfig.multi.yaml --env-file benchmarks/promptfoo/.env --no-cache -j 2
+
+description: "task-force:spec-ops v0.3.2 cross-provider comparison matrix (Gemini/agy vs Claude vs OpenAI vs Ollama)."
+
+providers:
+  - id: file://agy_provider.py
+    label: agy-neon-high
+    config:
+      model: "gemini-4-neon-high"
+      timeout: 120000
+      timeout_seconds: 90
+      auto_archive_clean: true
+      archive_tag: "v0.3.2"
+  - id: anthropic:messages:claude-sonnet-4-6
+    label: claude-sonnet-4.6
+    config: { max_tokens: 4096, temperature: 0 }
+  - id: openai:gpt-4.1-mini
+    label: gpt-4.1-mini
+    config: { max_tokens: 4096, temperature: 0 }
+  - id: ollama:chat:qwen3:8b
+    label: ollama-qwen3-8b
+    config: { temperature: 0 }
+
+prompts:
+  - id: file://arms/baseline.js
+    label: baseline (no skill)
+  - id: file://arms/brief.js
+    label: brief (control)
+  - id: file://arms/spec_ops_radio.js
+    label: spec-ops (strict radio)
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://metrics.js
+
+tests: file://tests_v032.yaml

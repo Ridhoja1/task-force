@@ -1,0 +1,30 @@
+# Cross-Model Promptfoo Preset: Local Open-Source LLMs via Ollama (0 API Keys)
+# Prereq: `ollama pull qwen3:8b` and/or `ollama pull deepseek-r1:8b`
+# Run: npx -y promptfoo@latest eval -c benchmarks/promptfoo/promptfooconfig.ollama.yaml --no-cache
+
+description: "task-force:spec-ops v0.3.2 cross-model eval on local open-source LLMs (Ollama)."
+
+providers:
+  - id: ollama:chat:qwen3:8b
+    label: ollama-qwen3-8b
+    config: { temperature: 0 }
+  - id: ollama:chat:deepseek-r1:8b
+    label: ollama-deepseek-r1-8b
+    config: { temperature: 0 }
+
+prompts:
+  - id: file://arms/baseline.js
+    label: baseline (no skill)
+  - id: file://arms/brief.js
+    label: brief (control)
+  - id: file://arms/spec_ops.js
+    label: spec-ops (core)
+  - id: file://arms/spec_ops_radio.js
+    label: spec-ops (strict radio)
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://metrics.js
+
+tests: file://tests_v032.yaml

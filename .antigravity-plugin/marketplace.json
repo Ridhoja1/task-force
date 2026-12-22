@@ -4,8 +4,8 @@
     "name": "Ridho Jati Engineering Lab"
   },
   "metadata": {
-    "description": "General-purpose NATO C2 multi-agent plugin (task-force) executing Tier-1 Special Operations (spec-ops) doctrine: Mission Command, F3EAD, ACP-125 Radio Discipline, Neon/Helium Model PACE, long-horizon BINGO ledgers, and modular domain packs.",
-    "version": "0.3.1"
+    "description": "General-purpose NATO C2 multi-agent plugin (task-force) executing spec-ops doctrine: OODA Battle Drills, F3EAD, ACP-125/ATP 1-02.1 Radio, Link 16 delta/CCIR, Neon/Helium PACE, toggleable zero-LLM hooks, and modular domain packs.",
+    "version": "0.3.2"
   },
   "plugins": [
     {

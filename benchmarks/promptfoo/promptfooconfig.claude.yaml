@@ -1,0 +1,29 @@
+# Cross-Model Promptfoo Preset: Anthropic Claude (Haiku + Sonnet)
+# Run: npx -y promptfoo@latest eval -c benchmarks/promptfoo/promptfooconfig.claude.yaml --env-file benchmarks/promptfoo/.env --no-cache
+
+description: "task-force:spec-ops v0.3.2 cross-model eval on Anthropic Claude (Haiku + Sonnet)."
+
+providers:
+  - id: anthropic:messages:claude-haiku-4-5-20251001
+    label: claude-haiku-4.5
+    config: { max_tokens: 4096, temperature: 0 }
+  - id: anthropic:messages:claude-sonnet-4-6
+    label: claude-sonnet-4.6
+    config: { max_tokens: 4096, temperature: 0 }
+
+prompts:
+  - id: file://arms/baseline.js
+    label: baseline (no skill)
+  - id: file://arms/brief.js
+    label: brief (control)
+  - id: file://arms/spec_ops.js
+    label: spec-ops (core)
+  - id: file://arms/spec_ops_radio.js
+    label: spec-ops (strict radio)
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://metrics.js
+
+tests: file://tests_v032.yaml

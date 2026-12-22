@@ -1,61 +1,54 @@
-# `task-force:spec-ops` Benchmark Suites (`v0.3.1` — Tier 1, Tier 2, Tier 3 + Promptfoo)
+# `task-force:spec-ops` Benchmark Suites (`v0.3.2` — Portable Multi-Runner, 12 Tasks & Multi-Provider Promptfoo)
 
-Zero-API-key evaluation suites (backed by your active Antigravity CLI login) measuring **true end-to-end tokens** (`input`, `cache_hit%`, `output`, `thinking~tok`, `parent` vs `worker` split), **turn latency (`p50`/`p95`)**, **reread waste**, **multi-domain accuracy**, and **Radio Discipline / ROE / Model PACE / BINGO compliance**.
+Zero-dependency evaluation suites supporting **Antigravity (`agy`)**, **Claude Code (`claude`)**, **OpenAI Codex (`codex`)**, **OpenCode (`opencode`)**, and **Promptfoo multi-provider matrices (Gemini, Claude, GPT, Ollama)**.
+
+> **For external AI agents & contributors:** Read [`BENCHMARK_SPEC.md`](./BENCHMARK_SPEC.md) first for exact `BenchTask` and `BaseRunner` contracts, baseline isolation rules, and statistical reporting standards.
 
 ---
 
-## Option 1: Native Antigravity Agentic A/B Harness (`benchmarks/agentic/`)
+## Option 1: Portable Agentic A/B Harness (`benchmarks/agentic/`)
 
-Runs real multi-turn headless `agy --output-format json` sessions inside fresh temp workspaces comparing **`baseline`** (`--disable-slash-commands` + `task-force` plugin temporarily disabled and restored in `finally:`) vs **`spec-ops`** (`/task-force:spec-ops`).
+Runs real multi-turn headless CLI sessions inside isolated workspaces with pluggable runners (`--runner agy|claude|codex|opencode`), multi-run median aggregation (`--runs N --rotate`), offline re-grading (`--keep-workspaces` / `--rescore`), and control arms (`baseline`, `brief`, `spec-ops-nohooks`, `spec-ops`).
 
-- **Honest Token & Latency Accounting:** Recursively parses parent AND all spawned subagent `transcript.jsonl` logs to report `true_input_tokens`, `cache_hit_ratio_pct`, `true_output_tokens`, `thinking_tokens`, `turn_latency_p50/p95`, `reread_waste_count`, and `subagents_spawned`.
-- **Auto-Archive + Auto-Delete (Zero CLI Clutter):** Every completed test session (plus spawned subagents) is automatically appended to **1 consolidated Markdown file per version/test-group** (`benchmarks/history/<tag>.md`, default tag from `plugin.json`, e.g. `v0.3.1`) and deleted from `agy` CLI history via `benchmarks/archive_cleanup.py`.
-- **8 Seeded Tasks (`tasks.py` — Tier 1 & Tier 2):**
-  1. `t1_single_bugfix` — 1-file path-traversal fix (Spawn Gate + security floor)
-  2. `t2_parallel_3mod` — 3 independent modules with adversarial edge cases
-  3. `t3_root_cause_debug` — multi-file pricing bugfix with callers
-  4. `t4_recon_audit` — strict read-only security audit (`hotel` IG)
-  5. `t5_doc_hygiene` — CSV-grounded report + zero-width watermark purge (`golf`)
-  6. `t6_accounting_reconcile` — multi-file ledger/invoice/TB tie-out with exact `Decimal` (`india` J8)
-  7. `t7_science_heavy_fanout` — 6-file scientific synthesis + 2 contradictions (`alpha`/`delta`/`juliet`)
-  8. `t8_long_horizon_bingo` — Tier 2 two-wave `BINGO` checkpoint ledger + zero-fabrication brief (`juliet`)
+- **12 Deterministic Tasks (`tasks.py`, `0` Committed Binaries — generated via `fixtures_gen.py`):**
+  - **Tier 1 (Code, Audit, Docs, Accounting, Office, Design):** `t1_single_bugfix`, `t2_parallel_3mod`, `t3_root_cause_debug`, `t4_recon_audit`, `t5_doc_hygiene`, `t6_accounting_reconcile`, `t9_office_docx_xlsx_pdf` (`.xlsx` + `.docx` + `%PDF-1.4`), `t10_design_precision` (WCAG AA contrast + parametric SVG clearance).
+  - **Tier 2 (Heavy Parallel & Multi-Wave):** `t7_science_heavy_fanout`, `t8_long_horizon_bingo`, `t11_heavy_slr_corpus` (`12` papers + BibTeX, `~42 KB`), `t12_heavy_codebase_refactor` (`12` Python files across `auth/`, `billing/`, `reporting/`, `~30 KB`).
+- **Tier 3 (Opt-In Long-Horizon Endurance — `run_marathon.py`):** `--profile standard|heavy` across chained waves mixing `.md`, `.csv`, `.xlsx`, and `.pdf` shards.
 
-### Run Option 1 (Tier 1 & Tier 2)
+### Run Option 1
 ```powershell
-# 1. Verify all 8 graders offline (0 LLM calls)
+# 1. Verify all 12 tasks, 4 CLI runners, fixture generator, and offline rescore (0 LLM calls)
+python -B benchmarks/agentic/fixtures_gen.py --selftest
 python -B benchmarks/agentic/run_ab.py --selftest
-
-# 2. Tier 1 + Tier 2 multi-domain A/B run on Gemini Neon (High)
-python -B benchmarks/agentic/run_ab.py --model gemini-4-neon-high --tasks t1_single_bugfix,t4_recon_audit,t6_accounting_reconcile,t7_science_heavy_fanout,t8_long_horizon_bingo --timeout 240
-```
-
-### Opt-In Tier 3 Long-Horizon Endurance (`benchmarks/agentic/run_marathon.py`)
-```powershell
-# Verify 4-wave BINGO corpus & ledger verifier offline (0 LLM calls)
 python -B benchmarks/agentic/run_marathon.py --selftest
 
-# Opt-in live multi-wave compaction endurance run (higher token budget)
-python -B benchmarks/agentic/run_marathon.py --waves 6 --model gemini-4-neon-high --timeout 300
+# 2. Targeted smoke A/B on the 4 new realistic & heavy tasks (agy)
+python -B benchmarks/agentic/run_ab.py --runner agy --model gemini-4-neon-high --tier new_v2 --arms baseline,spec-ops --timeout 300 --archive-tag v0.3.2
+
+# 3. Publishable multi-rep rotated benchmark with "Be brief." control arm
+python -B benchmarks/agentic/run_ab.py --runner agy --model gemini-4-neon-high --tier quick --arms baseline,brief,spec-ops --runs 3 --rotate
+
+# 4. Run on Claude Code, Codex, or OpenCode
+python -B benchmarks/agentic/run_ab.py --runner claude --model sonnet --tier new_v2 --arms baseline,spec-ops
+python -B benchmarks/agentic/run_ab.py --runner codex --tier new_v2 --arms baseline,spec-ops
+python -B benchmarks/agentic/run_ab.py --runner opencode --tier new_v2 --arms baseline,spec-ops
 ```
 
 ---
 
-## Option 2: Promptfoo Multi-Arm Eval Grid (`benchmarks/promptfoo/`)
+## Option 2: Cross-Model Promptfoo Eval Grid (`benchmarks/promptfoo/`)
 
-Evaluates **3 prompt arms** (`baseline`, `spec-ops core`, `spec-ops strict radio`) across **10 scenarios** (Cases 1–6 engineering/C2/ROE/Break-Glass + Case 7 accounting tie-out, Case 8 scientific methodology red-team, Case 9 default `Neon High / Helium XHigh` Model PACE routing, Case 10 `BINGO` ledger checkpoint).
+Evaluates `baseline`, `brief` (control), `spec-ops (core)`, and `spec-ops (strict radio)` across **12 scenarios** (`tests_v032.yaml`) with deterministic + **runtime Python execution** assertions (`metrics.js`).
 
-Uses `agy_provider.py` (0 external API keys needed) and feeds exact `tokenUsage` and deterministic JS assertions (`metrics.js`) directly into Promptfoo's interactive HTML dashboard. With `auto_archive_clean: true` (default), each run automatically archives into `benchmarks/history/<tag>.md` (process-locked for concurrent runs) and deletes its temporary `agy` conversation immediately afterward.
-
-### Run Option 2
 ```powershell
-# 1. Verify provider & metrics offline (0 LLM calls)
-python -B benchmarks/promptfoo/agy_provider.py
+# Antigravity CLI (0 API keys, isolated baseline)
+$env:PYTHONDONTWRITEBYTECODE="1"
+agy plugin disable task-force
+try { npx -y promptfoo@latest eval -c benchmarks/promptfoo/promptfooconfig.yaml --no-cache -j 3 } finally { agy plugin enable task-force }
 
-# 2. Execute Promptfoo grid eval with clean baseline isolation (Node >= 22.22 required)
-agy plugin disable task-force; try { npx -y promptfoo@latest eval -c benchmarks/promptfoo/promptfooconfig.yaml --no-cache } finally { agy plugin enable task-force }
-
-# 3. Open interactive comparison dashboard
-npx promptfoo@latest view
+# Anthropic Claude / OpenAI GPT / Local Ollama / Cross-Model Matrix
+npx -y promptfoo@latest eval -c benchmarks/promptfoo/promptfooconfig.claude.yaml --env-file benchmarks/promptfoo/.env --no-cache
+npx -y promptfoo@latest eval -c benchmarks/promptfoo/promptfooconfig.openai.yaml --env-file benchmarks/promptfoo/.env --no-cache
+npx -y promptfoo@latest eval -c benchmarks/promptfoo/promptfooconfig.ollama.yaml --no-cache
+npx -y promptfoo@latest eval -c benchmarks/promptfoo/promptfooconfig.multi.yaml --env-file benchmarks/promptfoo/.env --no-cache -j 2
 ```
-
-*(Tip: uncomment additional providers in `promptfooconfig.yaml` to compare across models like `Gemini 3.8 Flash (High)` or direct Anthropic/Gemini cloud APIs.)*

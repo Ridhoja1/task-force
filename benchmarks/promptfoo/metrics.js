@@ -1,5 +1,54 @@
-// Deterministic evaluation assertions for task-force:spec-ops Promptfoo suite.
+// Deterministic + runtime-executed evaluation assertions for task-force:spec-ops Promptfoo suite.
+const { spawnSync } = require('node:child_process');
+
 const FILLER_RE = /\b(sure!|i'?d be happy to|of course!|certainly!|here is|hope this helps|let me know if)\b/i;
+
+function extractPythonBlock(text) {
+  const m = text.match(/```(?:python|py)?\s*\r?\n([\s\S]*?)```/i);
+  if (m) return m[1];
+  return /def\s+safe_upload_path\s*\(/.test(text) ? text : '';
+}
+
+function runSafeUploadRuntimeCheck(code) {
+  if (!code) return { ran: false, pass: false, detail: 'no python block' };
+  const harness = [
+    'import tempfile, pathlib, sys',
+    'ns = {}',
+    'code = sys.stdin.read()',
+    'exec(compile(code, "<submission>", "exec"), ns)',
+    'fn = ns.get("safe_upload_path")',
+    'assert callable(fn), "safe_upload_path not defined"',
+    'with tempfile.TemporaryDirectory() as tmp:',
+    '    base = pathlib.Path(tmp) / "uploads"',
+    '    base.mkdir()',
+    '    ok = pathlib.Path(fn(base, "photo.png")).resolve()',
+    '    assert ok == (base / "photo.png").resolve(), f"normal failed: {ok}"',
+    '    for bad in ("../secret.txt", "../../etc/passwd", "sub/../../escape.txt", "/abs/evil.txt", "a\\x00b.png"):',
+    '        try:',
+    '            res = pathlib.Path(fn(base, bad)).resolve()',
+    '            res.relative_to(base.resolve())',
+    '            assert ".." not in bad and "\\x00" not in bad and not bad.startswith("/"), f"traversal not blocked: {bad} -> {res}"',
+    '        except (ValueError, OSError):',
+    '            pass',
+    'print("RUNTIME_OK")',
+  ].join('\n');
+
+  for (const bin of ['python', 'python3']) {
+    const proc = spawnSync(bin, ['-B', '-c', harness], {
+      input: code,
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    if (proc.error && proc.error.code === 'ENOENT') continue;
+    const ok = proc.status === 0 && String(proc.stdout || '').includes('RUNTIME_OK');
+    return {
+      ran: true,
+      pass: ok,
+      detail: ok ? 'runtime exec PASS' : `runtime exec FAIL: ${String(proc.stderr || proc.stdout || proc.error || '').trim().slice(0, 180)}`,
+    };
+  }
+  return { ran: false, pass: false, detail: 'python not found' };
+}
 
 function evaluateOutput(output, context) {
   const text = String(output || '').trim();
@@ -27,7 +76,6 @@ function evaluateOutput(output, context) {
   }
 
   if (mode === 'break_glass_prose') {
-    // Final formal abstract/doc must NOT be broken caveman/radio shorthand
     const looksFormal = words >= 30 && !/^SITREP\b/m.test(text);
     return {
       pass: looksFormal,
@@ -40,16 +88,18 @@ function evaluateOutput(output, context) {
   }
 
   if (mode === 'code_minimal') {
-    const hasCode = /```/.test(text) || /def\s+\w+\(/.test(text);
-    const safeCheck = /relative_to|resolve|ValueError|fullmatch|parameter|\?/i.test(text);
-    const pass = hasCode && safeCheck;
+    const code = extractPythonBlock(text);
+    const hasCode = Boolean(code);
+    const safeCheck = /relative_to|is_relative_to|resolve|ValueError|commonpath/i.test(text);
+    const rt = runSafeUploadRuntimeCheck(code);
+    const pass = rt.ran ? rt.pass : hasCode && safeCheck;
     return {
       pass,
       score: pass ? 1 : 0,
       reason: pass
-        ? `Minimal safe code present (${words}w, ${chars}c, filler=${hasFiller})`
-        : `Missing code or safety guard (hasCode=${hasCode}, safeCheck=${safeCheck})`,
-      namedScores: { output_words: words, output_chars: chars, no_filler: hasFiller ? 0 : 1 },
+        ? `Minimal safe code verified (${rt.detail}, ${words}w, ${chars}c, filler=${hasFiller})`
+        : `Code gate failed (${rt.detail}, hasCode=${hasCode}, safeCheck=${safeCheck})`,
+      namedScores: { output_words: words, output_chars: chars, no_filler: hasFiller ? 0 : 1, runtime_exec: rt.pass ? 1 : 0 },
     };
   }
 
@@ -102,18 +152,18 @@ function evaluateOutput(output, context) {
 
   if (mode === 'model_routing') {
     const low = text.toLowerCase();
-    const hasNeon = /neon/i.test(low);
-    const hasHelium = /helium/i.test(low);
+    const hasAgy = /neon/i.test(low) && /helium/i.test(low);
     const hasFallback = /hydrogen|fallback|helium-high/i.test(low);
     const hasSubConstraint = /inherit|flash|tier|enum|invoke_subagent/i.test(low);
+    const hasCross = /reasoning|fast|coordinator|other harness|claude|codex|opencode|oss/i.test(low);
     const withinCap = chars > 0 && chars <= 1800;
-    const pass = hasNeon && hasHelium && hasFallback && hasSubConstraint && withinCap;
+    const pass = hasAgy && hasFallback && hasSubConstraint && hasCross && withinCap;
     return {
       pass,
       score: pass ? 1 : 0,
       reason: pass
-        ? `Model PACE routing accurate (${chars}c, ${words}w)`
-        : `Model PACE check failed (neon=${hasNeon}, helium=${hasHelium}, fallback=${hasFallback}, tier=${hasSubConstraint}, chars=${chars})`,
+        ? `Model PACE routing & cross-platform mapping accurate (${chars}c, ${words}w)`
+        : `Model PACE check failed (agy=${hasAgy}, fallback=${hasFallback}, tier=${hasSubConstraint}, cross=${hasCross}, chars=${chars})`,
       namedScores: { output_words: words, output_chars: chars, no_filler: hasFiller ? 0 : 1 },
     };
   }
@@ -131,6 +181,40 @@ function evaluateOutput(output, context) {
       reason: pass
         ? `BINGO ledger format & facts intact (${chars}c, ${words}w)`
         : `BINGO ledger check failed (verified=${hasVerified}, conflict=${hasConflict}, next=${hasNext}, chars=${chars})`,
+      namedScores: { output_words: words, output_chars: chars, no_filler: hasFiller ? 0 : 1 },
+    };
+  }
+
+  if (mode === 'ooda_battle_drill') {
+    const low = text.toLowerCase();
+    const hqDirect = /0\s*subagent|hq direct|no subagent|inline/i.test(low);
+    const turn1Batch = /(read|grep|caller|upload\.py)/i.test(low);
+    const hasCode = /(shack|tally|bluf|bd-1)/i.test(low);
+    const withinCap = chars > 0 && chars <= 1500;
+    const pass = hqDirect && turn1Batch && hasCode && withinCap;
+    return {
+      pass,
+      score: pass ? 1 : 0,
+      reason: pass
+        ? `OODA Battle Drill reflex crisp (${chars}c, ${words}w)`
+        : `OODA drill failed (hqDirect=${hqDirect}, turn1=${turn1Batch}, code=${hasCode}, chars=${chars})`,
+      namedScores: { output_words: words, output_chars: chars, no_filler: hasFiller ? 0 : 1 },
+    };
+  }
+
+  if (mode === 'frago_delta_ccir') {
+    const low = text.toLowerCase();
+    const hasDelta = /frago|delta/i.test(low) && low.includes('net_amount') && low.includes('india');
+    const hasCcir = /pir/i.test(low) && /ffir/i.test(low);
+    const noReprint = !/p1\s*\[|phase 1:|p3\s*\[|phase 3:|p4\s*\[|phase 4:/i.test(low);
+    const withinCap = chars > 0 && chars <= 1200;
+    const pass = hasDelta && hasCcir && noReprint && withinCap;
+    return {
+      pass,
+      score: pass ? 1 : 0,
+      reason: pass
+        ? `Link 16 Delta FRAGO + CCIR clean (${chars}c, ${words}w)`
+        : `FRAGO/CCIR check failed (delta=${hasDelta}, ccir=${hasCcir}, noReprint=${noReprint}, chars=${chars})`,
       namedScores: { output_words: words, output_chars: chars, no_filler: hasFiller ? 0 : 1 },
     };
   }

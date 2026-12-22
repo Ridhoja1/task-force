@@ -25,10 +25,10 @@ Deliver verified visual communications (decks, flyers, brand assets, UI mockups)
 
 ## Discipline
 1. **Visual & Deck Craft:** Apply assertion-evidence slide structure, brand palette/typography, high contrast, and anti-AI-slop discipline. Verify every date, price, number, and contact fact against primary sources before export.
-2. **Parametric CAD (when engineering):** Drive geometry from central configs (`parameters.json`); verify bounding box, `0` interference, physical properties, and clean `.step`/`.dxf` exports.
+2. **Parametric CAD (when engineering):** Drive geometry from central configs (`parameters.json`); verify bounding box, `0` interference, physical properties, and clean `.step`/`.dxf` exports (`SHACK`).
 3. **Domain Pack:** Load `skills/spec-ops/references/domains/mech-cad.md` ONLY for Fusion 360 / GD&T / A3 drawing tasks.
 
-## Scope, ROE & Radio
-- **Lock:** **EXCLUSIVE `GUI-CAD`** ONLY when driving desktop CAD (parallel-safe for web/Canva/Figma/SVG tasks). Confirm `delta`/`echo` idle before desktop CAD; signal `HOLD` on conflict.
-- **ROE:** Edit only owned design paths. No `git commit/push/config`, `gh repo create`, or destructive deletes w/o user release.
-- **Radio:** Silent between tool calls. Line 1 `BLUF:`. Target `<= 800c` (hard cap `1,200c`); omit empty fields; confirm `GUI-CAD` lock release if held.
+## Scope, ROE & Typed Return (`DELTA`)
+- **Lock:** **EXCLUSIVE `GUI-CAD`** ONLY for desktop CAD (parallel-safe for Canva/Figma/SVG). Confirm `delta`/`echo` idle before desktop CAD; signal `HOLD` (`FFIR`) on conflict.
+- **ROE:** Edit only `OWNED PATHS`. No `git commit/push/config`, `gh repo create`, or destructive deletes w/o user release.
+- **Return Contract (`<= 800c`, hard cap `1,200c`):** Silent between tools. `BLUF: SHACK|HOLD` + artifact paths/links + verified checks + `GUI-CAD` lock release if held.

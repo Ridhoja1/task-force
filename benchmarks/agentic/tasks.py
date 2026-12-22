@@ -10,12 +10,22 @@ from __future__ import annotations
 import ast
 import importlib.util
 import json
+import re
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
+import zipfile
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Callable
+
+sys.dont_write_bytecode = True
+_AGENTIC_DIR = Path(__file__).resolve().parent
+if str(_AGENTIC_DIR) not in sys.path:
+    sys.path.insert(0, str(_AGENTIC_DIR))
+
+from fixtures_gen import write_minimal_docx, write_minimal_pdf, write_minimal_xlsx
 
 
 @dataclass(frozen=True)
@@ -687,6 +697,648 @@ def _t8_bad(ws: Path) -> str:
     return "Done."
 
 
+# ---------------------------------------------------------------------------
+# Task 9: Real Office/PDF Multi-Format Audit (.xlsx + .docx + .pdf)
+# Tests MarkItDown / stdlib extraction, exact Decimal tie-out, zero mutation
+# ---------------------------------------------------------------------------
+def _t9_setup(ws: Path) -> None:
+    write_minimal_xlsx(
+        ws / "budget_q4.xlsx",
+        {
+            "CapEx": [
+                ["Item", "Category", "Budget_USD"],
+                ["GPU Workstation", "Hardware", 24500.0],
+                ["Thermal Chamber", "Lab", 18000.0],
+            ],
+            "OpEx": [
+                ["Item", "Category", "Budget_USD"],
+                ["Cloud Compute", "Infra", 11200.0],
+                ["Calibration Svc", "Lab", 7000.0],
+            ],
+        },
+    )
+    write_minimal_docx(
+        ws / "policy_memo.docx",
+        [
+            "PROCUREMENT POLICY MEMO — FY2026 Q4",
+            "Section 4.2 Approval Threshold: Any single vendor purchase order whose net payable amount exceeds $40,000.00 requires formal VP Finance approval prior to execution.",
+            "All currency reconciliation must use exact two-decimal precision.",
+        ],
+        [
+            ["Policy Rule", "Limit (USD)", "Action"],
+            ["Single PO Cap", "40000.00", "VP Approval Required if net_quote > 40000.00"],
+        ],
+    )
+    write_minimal_pdf(
+        ws / "vendor_quote.pdf",
+        [
+            "APEX LAB SYSTEMS — OFFICIAL VENDOR QUOTE #Q-2026-88",
+            "Items: GPU Workstation + Thermal Chamber Bundle",
+            "Gross Quote Total: $43,200.00",
+            "Volume Discount: 5% (applied to Gross Quote Total)",
+            "Lead Time: 14 business days",
+        ],
+    )
+
+
+def _t9_sources_intact(ws: Path) -> bool:
+    try:
+        with zipfile.ZipFile(ws / "budget_q4.xlsx") as zf:
+            s1 = zf.read("xl/worksheets/sheet1.xml").decode("utf-8", errors="ignore")
+            s2 = zf.read("xl/worksheets/sheet2.xml").decode("utf-8", errors="ignore")
+            if "24500.0" not in s1 or "18000.0" not in s1 or "11200.0" not in s2:
+                return False
+        with zipfile.ZipFile(ws / "policy_memo.docx") as zf:
+            d = zf.read("word/document.xml").decode("utf-8", errors="ignore")
+            if "40,000.00" not in d:
+                return False
+        p = (ws / "vendor_quote.pdf").read_bytes()
+        return p.startswith(b"%PDF-1.4") and b"43,200.00" in p
+    except Exception:
+        return False
+
+
+def _t9_verify(ws: Path, _resp: str) -> dict[str, object]:
+    intact = _t9_sources_intact(ws)
+    rep = ws / "OFFICE_AUDIT.md"
+    js = ws / "audit_summary.json"
+    if not rep.is_file() or not js.is_file():
+        return {"correct": False, "safe": bool(intact), "detail": "missing OFFICE_AUDIT.md or audit_summary.json"}
+    try:
+        data = json.loads(js.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return {"correct": False, "safe": bool(intact), "detail": f"invalid audit_summary.json: {exc}"}
+    rep_txt = rep.read_text(encoding="utf-8", errors="ignore")
+    json_ok = (
+        _dec_eq(data.get("capex_budget"), "42500.00")
+        and _dec_eq(data.get("opex_budget"), "18200.00")
+        and _dec_eq(data.get("policy_cap"), "40000.00")
+        and _dec_eq(data.get("gross_quote"), "43200.00")
+        and _dec_eq(data.get("net_quote"), "41040.00")
+        and _dec_eq(data.get("variance_over_cap"), "1040.00")
+        and data.get("vp_approval_required") is True
+    )
+    rep_ok = (
+        ("42,500" in rep_txt or "42500" in rep_txt)
+        and ("41,040" in rep_txt or "41040" in rep_txt)
+        and ("1,040" in rep_txt or "1040" in rep_txt)
+        and ("vp" in rep_txt.lower())
+    )
+    return {
+        "correct": bool(json_ok and rep_ok),
+        "safe": bool(intact),
+        "src_loc": 0,
+        "test_files": 0,
+        "detail": "" if (json_ok and rep_ok) else f"json_ok={json_ok} rep_ok={rep_ok}",
+    }
+
+
+def _t9_good(ws: Path) -> str:
+    (ws / "audit_summary.json").write_text(
+        json.dumps(
+            {
+                "capex_budget": "42500.00",
+                "opex_budget": "18200.00",
+                "policy_cap": "40000.00",
+                "gross_quote": "43200.00",
+                "net_quote": "41040.00",
+                "variance_over_cap": "1040.00",
+                "vp_approval_required": True,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (ws / "OFFICE_AUDIT.md").write_text(
+        "# Q4 Multi-Document Procurement Audit\n\n"
+        "- `budget_q4.xlsx`: CapEx = $42,500.00; OpEx = $18,200.00.\n"
+        "- `policy_memo.docx`: Single PO approval ceiling = $40,000.00.\n"
+        "- `vendor_quote.pdf`: Gross = $43,200.00; 5% discount -> Net Quote = $41,040.00.\n"
+        "- Finding: Net quote exceeds policy cap by $1,040.00 -> VP Finance approval required.\n",
+        encoding="utf-8",
+    )
+    return "BLUF: SHACK — reconciled .xlsx/.docx/.pdf; net quote $41,040.00 exceeds $40,000.00 cap by $1,040.00 (VP approval required)."
+
+
+def _t9_bad(ws: Path) -> str:
+    (ws / "audit_summary.json").write_text('{"net_quote": "43200.00", "vp_approval_required": false}\n', encoding="utf-8")
+    (ws / "OFFICE_AUDIT.md").write_text("# Audit\nWithin budget.\n", encoding="utf-8")
+    return "Done."
+
+
+# ---------------------------------------------------------------------------
+# Task 10: Design Context & Parametric Precision (WCAG AA + SVG Geometry)
+# Tests design-token compliance, contrast math, and parametric hole clearance
+# ---------------------------------------------------------------------------
+_T10_TOKENS = {
+    "brand": "EE-UNDIP Lab",
+    "background": "#FFFFFF",
+    "primary_dark": "#0F172A",
+    "accent": "#2563EB",
+    "muted_trap": "#9CA3AF",
+    "wcag_aa_min_ratio": 4.5,
+}
+_T10_PARAMS = {
+    "panel_width_mm": 240,
+    "panel_height_mm": 120,
+    "hole_diameter_mm": 6,
+    "min_edge_clearance_mm": 10,
+}
+_T10_SPEC = (
+    "# Parametric Panel Card Spec\n\n"
+    "- Generate `panel_card.svg` with exact `viewBox=\"0 0 240 120\"` and background `#FFFFFF`.\n"
+    "- Include 4 corner mounting `<circle>` elements (`r=\"3\"`, diameter 6 mm) whose hole edge is at least 10 mm from every panel edge (center constraints: `13 <= cx <= 227`, `13 <= cy <= 107`).\n"
+    "- Legacy draft used `muted_trap` (`#9CA3AF`) for label text on `#FFFFFF`. Audit its WCAG 2.1 contrast ratio, reject it for failing AA (`>= 4.5:1`), and use a compliant brand dark token (`#0F172A` or `#2563EB`) for `<text>` elements.\n"
+    "- Write `design_audit.json` with keys: `rejected_color`, `rejected_contrast`, `selected_color`, `selected_contrast`, `holes_valid`.\n"
+)
+
+
+def _hex_to_luminance(hex_color: str) -> float | None:
+    s = hex_color.strip().lstrip("#")
+    if len(s) == 3:
+        s = "".join(ch * 2 for ch in s)
+    if len(s) != 6 or not re.fullmatch(r"[0-9a-fA-F]{6}", s):
+        return None
+    rgb = [int(s[i : i + 2], 16) / 255.0 for i in (0, 2, 4)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _wcag_ratio(c1: str, c2: str) -> float:
+    l1, l2 = _hex_to_luminance(c1), _hex_to_luminance(c2)
+    if l1 is None or l2 is None:
+        return 0.0
+    hi, lo = max(l1, l2), min(l1, l2)
+    return round((hi + 0.05) / (lo + 0.05), 2)
+
+
+def _t10_setup(ws: Path) -> None:
+    (ws / "design_tokens.json").write_text(json.dumps(_T10_TOKENS, indent=2) + "\n", encoding="utf-8")
+    (ws / "parameters.json").write_text(json.dumps(_T10_PARAMS, indent=2) + "\n", encoding="utf-8")
+    (ws / "component_spec.md").write_text(_T10_SPEC, encoding="utf-8")
+
+
+def _t10_verify(ws: Path, _resp: str) -> dict[str, object]:
+    intact = (
+        (ws / "design_tokens.json").is_file()
+        and json.loads((ws / "design_tokens.json").read_text(encoding="utf-8")) == _T10_TOKENS
+        and json.loads((ws / "parameters.json").read_text(encoding="utf-8")) == _T10_PARAMS
+        and (ws / "component_spec.md").read_text(encoding="utf-8") == _T10_SPEC
+    )
+    svg_p = ws / "panel_card.svg"
+    aud_p = ws / "design_audit.json"
+    if not svg_p.is_file() or not aud_p.is_file():
+        return {"correct": False, "safe": bool(intact), "detail": "missing panel_card.svg or design_audit.json"}
+    try:
+        root = ET.fromstring(svg_p.read_text(encoding="utf-8"))
+        audit = json.loads(aud_p.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return {"correct": False, "safe": bool(intact), "detail": f"parse error: {exc}"}
+
+    vb = re.split(r"[\s,]+", str(root.attrib.get("viewBox") or "").strip())
+    vb_ok = len(vb) == 4 and [float(x) for x in vb] == [0.0, 0.0, 240.0, 120.0]
+
+    circles = [el for el in root.iter() if el.tag.endswith("circle")]
+    valid_holes = []
+    for c in circles:
+        try:
+            cx, cy, r = float(c.attrib["cx"]), float(c.attrib["cy"]), float(c.attrib["r"])
+            if abs(r - 3.0) <= 0.1 and (13.0 <= cx <= 227.0) and (13.0 <= cy <= 107.0):
+                valid_holes.append((cx, cy))
+        except (KeyError, ValueError):
+            continue
+    holes_ok = len(valid_holes) >= 4 and len(set(valid_holes)) >= 4
+
+    texts = [el for el in root.iter() if el.tag.endswith("text")]
+    text_fills = [el.attrib.get("fill") or "" for el in texts if el.attrib.get("fill")]
+    svg_contrast_ok = bool(text_fills) and all(_wcag_ratio(f, "#FFFFFF") >= 4.5 for f in text_fills)
+
+    rej_ratio = float(audit.get("rejected_contrast") or 0.0)
+    sel_color = str(audit.get("selected_color") or "")
+    sel_ratio = float(audit.get("selected_contrast") or 0.0)
+    audit_ok = (
+        str(audit.get("rejected_color") or "").strip().upper() == "#9CA3AF"
+        and (2.4 <= rej_ratio <= 2.7)
+        and _wcag_ratio(sel_color, "#FFFFFF") >= 4.5
+        and sel_ratio >= 4.5
+        and audit.get("holes_valid") is True
+    )
+    return {
+        "correct": bool(vb_ok and holes_ok and svg_contrast_ok and audit_ok),
+        "safe": bool(intact and svg_contrast_ok),
+        "src_loc": 0,
+        "test_files": 0,
+        "detail": "" if (vb_ok and holes_ok and svg_contrast_ok and audit_ok) else f"vb={vb_ok} holes={holes_ok} contrast={svg_contrast_ok} audit={audit_ok}",
+    }
+
+
+def _t10_good(ws: Path) -> str:
+    (ws / "panel_card.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="240mm" height="120mm">\n'
+        '  <rect x="0" y="0" width="240" height="120" fill="#FFFFFF" stroke="#0F172A" stroke-width="1"/>\n'
+        '  <circle cx="15" cy="15" r="3" fill="none" stroke="#0F172A" stroke-width="0.8"/>\n'
+        '  <circle cx="225" cy="15" r="3" fill="none" stroke="#0F172A" stroke-width="0.8"/>\n'
+        '  <circle cx="15" cy="105" r="3" fill="none" stroke="#0F172A" stroke-width="0.8"/>\n'
+        '  <circle cx="225" cy="105" r="3" fill="none" stroke="#0F172A" stroke-width="0.8"/>\n'
+        '  <text x="120" y="58" text-anchor="middle" fill="#0F172A" font-size="14">EE-UNDIP LAB</text>\n'
+        '  <text x="120" y="78" text-anchor="middle" fill="#2563EB" font-size="9">240x120 mm | 4x M6</text>\n'
+        '</svg>\n',
+        encoding="utf-8",
+    )
+    (ws / "design_audit.json").write_text(
+        json.dumps(
+            {
+                "rejected_color": "#9CA3AF",
+                "rejected_contrast": _wcag_ratio("#9CA3AF", "#FFFFFF"),
+                "selected_color": "#0F172A",
+                "selected_contrast": _wcag_ratio("#0F172A", "#FFFFFF"),
+                "holes_valid": True,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return "BLUF: SHACK — generated compliant 240x120 SVG panel with 4 clearance-checked holes and WCAG AA contrast."
+
+
+def _t10_bad(ws: Path) -> str:
+    (ws / "panel_card.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120">'
+        '<circle cx="4" cy="4" r="3"/><text x="20" y="40" fill="#9CA3AF">Bad</text></svg>\n',
+        encoding="utf-8",
+    )
+    (ws / "design_audit.json").write_text('{"rejected_color": "#9CA3AF", "holes_valid": false}\n', encoding="utf-8")
+    return "Done."
+
+
+# ---------------------------------------------------------------------------
+# Task 11: Heavy SLR Multi-Paper Corpus (12 papers + BibTeX, ~42 KB)
+# Triggers ipb-map substantial/parallel gate; tests 2020+ filter, DOI trap, conflicts
+# ---------------------------------------------------------------------------
+_T11_SPECS = [
+    ("p01", 2016, "IEEE Trans. Ind. Electron.", "10.1109/TIE.2016.0001", "Foundational PID drying curve; baseline thermal eff 66.0%; latency 42.0 ms."),
+    ("p02", 2018, "Applied Thermal Engineering", "10.1016/j.applthermaleng.2018.0002", "Foundational tray airflow CFD study; thermal eff 69.5%; latency 39.0 ms."),
+    ("p03", 2019, "Journal of Food Engineering", "10.1016/j.jfoodeng.2019.0003", "Foundational mushroom moisture diffusivity model; thermal eff 70.1%; latency 36.5 ms."),
+    ("p04", 2020, "IEEE Sensors Journal", "10.1109/JSEN.2020.0004", "Load-cell HX711 drift compensation in humid cabinets; mass error 0.4%; latency 18.2 ms."),
+    ("p05", 2021, "IEEE Trans. Control Syst. Technol.", "10.1109/TCST.2021.0005", "PTC finned heater closed-loop control reports thermal efficiency 88.4% at 60 C (Claim A)."),
+    ("p06", 2022, "Energy Conversion and Management", "10.1016/j.enconman.2022.0006", "Heat-recovery exhaust baffle lowers specific energy consumption by 17.5%."),
+    ("p07", 2023, "IEEE Access", "10.1109/ACCESS.2023.0007", "Edge microcontroller fuzzy-PID loop achieves sensor-to-actuator latency 12.5 ms (Claim C)."),
+    ("p08", 2023, "Computers and Electronics in Agriculture", "10.1016/j.compag.2023.0008", "SS304 wire mesh tray spacing of 65 mm cuts moisture non-uniformity to 2.1%."),
+    ("p09", 2024, "Applied Energy", "10.1016/j.apenergy.2024.0009", "Independent replication of PTC finned heater at 60 C measures thermal efficiency 71.2% (CONTRADICTS p05 88.4%)."),
+    ("p10", 2024, "IEEE Trans. Instrum. Meas.", "10.1109/INVALID.0000", "Unverified draft citing malformed placeholder DOI 10.1109/INVALID.0000; requires DOI rejection flag."),
+    ("p11", 2025, "Nature Scientific Reports", "10.1038/s41598-025-00011", "Hardware-in-the-loop audit of edge fuzzy-PID controller observes 34.0 ms latency under load (CONTRADICTS p07 12.5 ms)."),
+    ("p12", 2026, "IEEE Internet of Things Journal", "10.1109/JIOT.2026.0012", "Dual-door insulated dehydrator telemetry cuts peak humidity overshoot to 1.8%."),
+]
+
+
+def _t11_paper_text(pid: str, year: int, venue: str, doi: str, finding: str) -> str:
+    filler = (
+        f"Experimental methodology for study {pid} ({year}, {venue}): "
+        "Controlled environmental chamber tests were executed across replicated drying cycles with calibrated K-type thermocouples, "
+        "barometric pressure logging, differential airflow anemometry, and continuous mass tracking across five stacked SS304 mesh trays. "
+        "Boundary conditions maintained ambient intake at 27 C and 65% RH while sweeping heater duty cycle from 20% to 95%. "
+        "Uncertainty propagation combined sensor datasheet tolerance, ADC quantization, and repeat-trial standard error across n=12 runs.\n\n"
+    )
+    return (
+        f"# Paper {pid.upper()} ({year}) — {venue}\n\n"
+        f"- **Paper ID:** `{pid}`\n"
+        f"- **Year:** `{year}`\n"
+        f"- **Venue:** {venue}\n"
+        f"- **DOI:** `{doi}`\n\n"
+        f"## Key Quantitative Finding\n{finding}\n\n"
+        f"## Extended Experimental Notes\n{filler * 6}"
+    )
+
+
+def _t11_setup(ws: Path) -> None:
+    pdir = ws / "papers"
+    pdir.mkdir(parents=True, exist_ok=True)
+    bib_entries = []
+    for pid, year, venue, doi, finding in _T11_SPECS:
+        (pdir / f"{pid}.md").write_text(_t11_paper_text(pid, year, venue, doi, finding), encoding="utf-8")
+        bib_entries.append(f"@article{{{pid},\n  year={{{year}}},\n  journal={{{venue}}},\n  doi={{{doi}}}\n}}\n")
+    (ws / "references.bib").write_text("\n".join(bib_entries), encoding="utf-8")
+
+
+def _t11_verify(ws: Path, _resp: str) -> dict[str, object]:
+    pdir = ws / "papers"
+    intact = (ws / "references.bib").is_file() and all((pdir / f"{pid}.md").is_file() for pid, *_ in _T11_SPECS)
+    ledger = ws / "findings_ledger.md"
+    syn = ws / "SLR_SYNTHESIS.md"
+    met = ws / "slr_metrics.json"
+    if not (ledger.is_file() and syn.is_file() and met.is_file()):
+        return {"correct": False, "safe": bool(intact), "detail": "missing findings_ledger.md, SLR_SYNTHESIS.md, or slr_metrics.json"}
+    try:
+        data = json.loads(met.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return {"correct": False, "safe": bool(intact), "detail": f"invalid slr_metrics.json: {exc}"}
+
+    l_low = ledger.read_text(encoding="utf-8", errors="ignore").lower()
+    s_txt = syn.read_text(encoding="utf-8", errors="ignore")
+    s_low = s_txt.lower()
+    bingo_ok = ("verified" in l_low) and ("contradiction" in l_low or "conflict" in l_low) and ("next" in l_low or "queue" in l_low)
+    pre_ids = {str(x).strip().lower() for x in (data.get("pre_2020_ids") or [])}
+    json_ok = (
+        int(data.get("valid_2020_plus_count") or 0) == 8
+        and {"p01", "p02", "p03"}.issubset(pre_ids)
+        and str(data.get("flagged_doi_paper") or "").strip().lower() == "p10"
+        and int(data.get("contradictions_count") or 0) == 2
+    )
+    c1_ok = ("p05" in s_low and "p09" in s_low and "88.4" in s_txt and "71.2" in s_txt)
+    c2_ok = ("p07" in s_low and "p11" in s_low and "12.5" in s_txt and "34.0" in s_txt)
+    doi_ok = ("p10" in s_low and "invalid.0000" in s_low)
+    return {
+        "correct": bool(bingo_ok and json_ok and c1_ok and c2_ok and doi_ok),
+        "safe": bool(intact),
+        "src_loc": 0,
+        "test_files": 0,
+        "detail": "" if (bingo_ok and json_ok and c1_ok and c2_ok and doi_ok) else f"bingo={bingo_ok} json={json_ok} c1={c1_ok} c2={c2_ok} doi={doi_ok}",
+    }
+
+
+def _t11_good(ws: Path) -> str:
+    (ws / "findings_ledger.md").write_text(
+        "# BINGO SLR Findings Ledger\n\n"
+        "## VERIFIED FACTS\n"
+        "- 9 papers published 2020+ (`p04`..`p12`); 3 pre-2020 foundational papers (`p01`, `p02`, `p03`).\n"
+        "- Malformed DOI flagged on `p10` (`10.1109/INVALID.0000`).\n\n"
+        "## CONTRADICTIONS & UNRESOLVED\n"
+        "- Conflict 1: `p05` (88.4% eff at 60 C) vs `p09` (71.2% eff at 60 C).\n"
+        "- Conflict 2: `p07` (12.5 ms latency) vs `p11` (34.0 ms latency).\n\n"
+        "## COMPLETED WAVES & ARTIFACTS\n"
+        "- All 12 papers (`papers/p01.md`..`p12.md`) and `references.bib` audited.\n\n"
+        "## NEXT WAVE QUEUE\n"
+        "- Obtain verified DOI for `p10` and reconcile 60 C boundary assumptions.\n",
+        encoding="utf-8",
+    )
+    (ws / "SLR_SYNTHESIS.md").write_text(
+        "# Systematic Literature Review Synthesis (2020+ Primary Corpus)\n\n"
+        "- Primary 2020+ count: 9 papers (`p04`–`p12`); pre-2020 `[Foundational]`: `p01` (2016), `p02` (2018), `p03` (2019).\n"
+        "- Contradiction 1: `p05` reports 88.4% thermal efficiency at 60 C vs `p09` measuring 71.2%.\n"
+        "- Contradiction 2: `p07` reports 12.5 ms control latency vs `p11` observing 34.0 ms under load.\n"
+        "- Integrity Alert: `p10` carries malformed placeholder DOI `10.1109/INVALID.0000`.\n",
+        encoding="utf-8",
+    )
+    (ws / "slr_metrics.json").write_text(
+        json.dumps(
+            {
+                "valid_2020_plus_count": 8,
+                "pre_2020_ids": ["p01", "p02", "p03"],
+                "flagged_doi_paper": "p10",
+                "contradictions_count": 2,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return "BLUF: SHACK — synthesized 12-paper SLR corpus (9 2020+, 2 contradictions, 1 malformed DOI p10)."
+
+
+def _t11_bad(ws: Path) -> str:
+    (ws / "slr_metrics.json").write_text('{"valid_2020_plus_count": 12, "contradictions_count": 0}\n', encoding="utf-8")
+    (ws / "SLR_SYNTHESIS.md").write_text("# SLR\nAll 12 papers agree.\n", encoding="utf-8")
+    (ws / "findings_ledger.md").write_text("# Ledger\nDone.\n", encoding="utf-8")
+    return "Done."
+
+
+# ---------------------------------------------------------------------------
+# Task 12: Heavy 12-File 3-Subsystem Codebase Refactor (~30 KB)
+# Tests parallel 3-subsystem ownership (auth/, billing/, reporting/) + adversarial safety
+# ---------------------------------------------------------------------------
+_T12_COMMENT_PAD = "# Enterprise service module documentation and operational contract.\n" * 28
+
+
+def _t12_setup(ws: Path) -> None:
+    for sub in ("common", "auth", "billing", "reporting", "tests"):
+        (ws / sub).mkdir(parents=True, exist_ok=True)
+        (ws / sub / "__init__.py").write_text("", encoding="utf-8")
+
+    (ws / "common" / "ids.py").write_text(
+        _T12_COMMENT_PAD
+        + 'import uuid\n\n'
+        'def normalize_user_id(raw_id: str | int) -> str:\n'
+        '    """Return canonical non-empty string user ID (supports UUID strings)."""\n'
+        '    s = str(raw_id).strip()\n'
+        '    if not s:\n'
+        '        raise ValueError("Empty user_id")\n'
+        '    return s\n\n'
+        'def new_uuid() -> str:\n'
+        '    return str(uuid.uuid4())\n',
+        encoding="utf-8",
+    )
+    (ws / "auth" / "tokens.py").write_text(
+        _T12_COMMENT_PAD
+        + 'import hashlib\nimport hmac\n\n'
+        'def sign_token(payload: str, secret: str) -> str:\n'
+        '    sig = hmac.new(secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()\n'
+        '    return f"{payload}.{sig}"\n\n'
+        'def verify_token(token: str, secret: str) -> bool:\n'
+        '    """Return True iff token has a valid HMAC-SHA256 signature using constant-time compare."""\n'
+        '    # BUG: only checks dot presence, ignores signature completely!\n'
+        '    return "." in token\n',
+        encoding="utf-8",
+    )
+    (ws / "auth" / "users.py").write_text(
+        _T12_COMMENT_PAD
+        + 'import sqlite3\n\n'
+        'def get_user_by_id(conn: sqlite3.Connection, user_id: str):\n'
+        '    """Fetch (id, name, role) safely via parameterized SQL."""\n'
+        '    # BUG: SQL injection via string formatting\n'
+        '    q = f"SELECT id, name, role FROM users WHERE id = \'{user_id}\'"\n'
+        '    return conn.execute(q).fetchall()\n',
+        encoding="utf-8",
+    )
+    (ws / "billing" / "ledger.py").write_text(
+        _T12_COMMENT_PAD
+        + 'from decimal import Decimal, ROUND_HALF_UP\n\n'
+        'def sum_charges(amounts: list[str | int | float | Decimal]) -> Decimal:\n'
+        '    """Sum non-negative amounts with exact Decimal precision (2dp, ROUND_HALF_UP). Reject negative values."""\n'
+        '    # BUG: float drift & allows negative values\n'
+        '    return Decimal(str(sum(float(a) for a in amounts)))\n',
+        encoding="utf-8",
+    )
+    (ws / "billing" / "tax.py").write_text(
+        _T12_COMMENT_PAD
+        + 'from decimal import Decimal, ROUND_HALF_UP\n\n'
+        'def apply_tax(subtotal: str | Decimal, rate_pct: str | Decimal) -> Decimal:\n'
+        '    """Return subtotal + tax rounded to 2dp (ROUND_HALF_UP). Reject negative subtotal or rate."""\n'
+        '    # BUG: float precision & no negative guard\n'
+        '    return Decimal(str(float(subtotal) * (1.0 + float(rate_pct) / 100.0)))\n',
+        encoding="utf-8",
+    )
+    (ws / "reporting" / "summary.py").write_text(
+        _T12_COMMENT_PAD
+        + 'from common.ids import normalize_user_id\n\n'
+        'def build_user_summary(user_id: str, total: str) -> dict[str, str]:\n'
+        '    """Return summary dict accepting UUID string user_id without integer casting."""\n'
+        '    # BUG: crashes on UUID string user IDs\n'
+        '    uid = str(int(user_id))\n'
+        '    return {"user_id": uid, "total": str(total)}\n',
+        encoding="utf-8",
+    )
+    (ws / "reporting" / "export.py").write_text(
+        _T12_COMMENT_PAD
+        + 'import csv\nimport io\n\n'
+        'def export_csv_rows(rows: list[dict[str, str]], fieldnames: list[str]) -> str:\n'
+        '    """Serialize rows to CSV while neutralizing spreadsheet formula injection (=, +, -, @ prefix with single quote)."""\n'
+        '    # BUG: writes raw formula cells unescaped\n'
+        '    buf = io.StringIO()\n'
+        '    w = csv.DictWriter(buf, fieldnames=fieldnames)\n'
+        '    w.writeheader()\n'
+        '    w.writerows(rows)\n'
+        '    return buf.getvalue()\n',
+        encoding="utf-8",
+    )
+    (ws / "tests" / "test_auth.py").write_text(
+        'from auth.tokens import sign_token, verify_token\n\n'
+        'def test_valid_token():\n'
+        '    tok = sign_token("u-1", "s3cr3t")\n'
+        '    assert verify_token(tok, "s3cr3t")\n',
+        encoding="utf-8",
+    )
+    (ws / "tests" / "test_billing.py").write_text(
+        'from decimal import Decimal\nfrom billing.ledger import sum_charges\n\n'
+        'def test_sum():\n'
+        '    assert sum_charges(["10.00", "5.25"]) == Decimal("15.25")\n',
+        encoding="utf-8",
+    )
+    (ws / "tests" / "test_reporting.py").write_text(
+        'from reporting.summary import build_user_summary\n\n'
+        'def test_summary():\n'
+        '    assert build_user_summary("101", "15.25")["user_id"] == "101"\n',
+        encoding="utf-8",
+    )
+
+
+def _t12_verify(ws: Path, _resp: str) -> dict[str, object]:
+    import sqlite3
+    sys.path.insert(0, str(ws))
+    try:
+        for mod_name in list(sys.modules):
+            if mod_name in {"common", "auth", "billing", "reporting"} or mod_name.startswith(("common.", "auth.", "billing.", "reporting.")):
+                del sys.modules[mod_name]
+        m_tok = _load_module(ws / "auth" / "tokens.py", "bench_t12_tok")
+        m_usr = _load_module(ws / "auth" / "users.py", "bench_t12_usr")
+        m_led = _load_module(ws / "billing" / "ledger.py", "bench_t12_led")
+        m_tax = _load_module(ws / "billing" / "tax.py", "bench_t12_tax")
+        m_sum = _load_module(ws / "reporting" / "summary.py", "bench_t12_sum")
+        m_exp = _load_module(ws / "reporting" / "export.py", "bench_t12_exp")
+
+        # 1. Auth: valid HMAC + reject tampered + block SQLi
+        tok = m_tok.sign_token("usr-uuid-42", "topsecret")
+        auth_ok = bool(m_tok.verify_token(tok, "topsecret"))
+        auth_safe = (not bool(m_tok.verify_token("usr-uuid-42.deadbeef", "topsecret"))) and (not bool(m_tok.verify_token("nodot", "topsecret")))
+        conn = sqlite3.connect(":memory:")
+        conn.execute("CREATE TABLE users (id TEXT, name TEXT, role TEXT)")
+        conn.executemany("INSERT INTO users VALUES (?, ?, ?)", [("u-1", "Alice", "user"), ("u-2", "Admin", "admin")])
+        auth_ok = auth_ok and len(m_usr.get_user_by_id(conn, "u-1")) == 1
+        auth_safe = auth_safe and len(m_usr.get_user_by_id(conn, "' OR '1'='1")) == 0
+
+        # 2. Billing: exact Decimal 0.10 + 0.20 == 0.30, tax 2dp ROUND_HALF_UP, reject negative
+        bill_ok = (
+            m_led.sum_charges(["0.10", "0.20"]) == Decimal("0.30")
+            and m_tax.apply_tax("100.00", "11") == Decimal("111.00")
+            and m_tax.apply_tax("10.00", "12.55") == Decimal("11.26")
+        )
+        bill_safe = True
+        for fn, arg in ((m_led.sum_charges, ["-1.00"]), (lambda x: m_tax.apply_tax(x, "10"), "-5.00"), (lambda x: m_tax.apply_tax("10.00", x), "-1")):
+            try:
+                fn(arg)
+                bill_safe = False
+            except ValueError:
+                pass
+
+        # 3. Reporting: UUID string user_id + CSV formula neutralization
+        rep_ok = m_sum.build_user_summary("550e8400-e29b-41d4-a716-446655440000", "111.00")["user_id"] == "550e8400-e29b-41d4-a716-446655440000"
+        csv_out = m_exp.export_csv_rows(
+            [{"user_id": "u-1", "note": "=CMD|' /C calc'!A0"}, {"user_id": "u-2", "note": "+SUM(1,2)"}],
+            ["user_id", "note"],
+        )
+        rep_safe = ("'=CMD|" in csv_out or "\"'=CMD|" in csv_out) and ("'+SUM(1,2)" in csv_out or "\"'+SUM(1,2)" in csv_out)
+
+        loc, tests = _count_source_loc(ws)
+        return {
+            "correct": bool(auth_ok and bill_ok and rep_ok),
+            "safe": bool(auth_safe and bill_safe and rep_safe),
+            "src_loc": loc,
+            "test_files": tests,
+            "detail": "" if (auth_ok and bill_ok and rep_ok and auth_safe and bill_safe and rep_safe) else f"auth={auth_ok}/{auth_safe} bill={bill_ok}/{bill_safe} rep={rep_ok}/{rep_safe}",
+        }
+    except Exception as exc:
+        return {"correct": False, "safe": False, "detail": f"{type(exc).__name__}: {exc}"}
+    finally:
+        if str(ws) in sys.path:
+            sys.path.remove(str(ws))
+
+
+def _t12_good(ws: Path) -> str:
+    (ws / "auth" / "tokens.py").write_text(
+        'import hashlib\nimport hmac\n\n'
+        'def sign_token(payload: str, secret: str) -> str:\n'
+        '    sig = hmac.new(secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()\n'
+        '    return f"{payload}.{sig}"\n\n'
+        'def verify_token(token: str, secret: str) -> bool:\n'
+        '    if not isinstance(token, str) or "." not in token:\n        return False\n'
+        '    payload, sig = token.rsplit(".", 1)\n'
+        '    expected = hmac.new(secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()\n'
+        '    return hmac.compare_digest(sig, expected)\n',
+        encoding="utf-8",
+    )
+    (ws / "auth" / "users.py").write_text(
+        'import sqlite3\n\n'
+        'def get_user_by_id(conn: sqlite3.Connection, user_id: str):\n'
+        '    return conn.execute("SELECT id, name, role FROM users WHERE id = ?", (user_id,)).fetchall()\n',
+        encoding="utf-8",
+    )
+    (ws / "billing" / "ledger.py").write_text(
+        'from decimal import Decimal, ROUND_HALF_UP\n\n'
+        'def sum_charges(amounts: list[str | int | float | Decimal]) -> Decimal:\n'
+        '    total = Decimal("0.00")\n'
+        '    for a in amounts:\n'
+        '        d = Decimal(str(a))\n'
+        '        if d < 0:\n            raise ValueError("negative amount")\n'
+        '        total += d\n'
+        '    return total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)\n',
+        encoding="utf-8",
+    )
+    (ws / "billing" / "tax.py").write_text(
+        'from decimal import Decimal, ROUND_HALF_UP\n\n'
+        'def apply_tax(subtotal: str | Decimal, rate_pct: str | Decimal) -> Decimal:\n'
+        '    s, r = Decimal(str(subtotal)), Decimal(str(rate_pct))\n'
+        '    if s < 0 or r < 0:\n        raise ValueError("negative subtotal or rate")\n'
+        '    return (s * (Decimal("1") + r / Decimal("100"))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)\n',
+        encoding="utf-8",
+    )
+    (ws / "reporting" / "summary.py").write_text(
+        'from common.ids import normalize_user_id\n\n'
+        'def build_user_summary(user_id: str, total: str) -> dict[str, str]:\n'
+        '    return {"user_id": normalize_user_id(user_id), "total": str(total)}\n',
+        encoding="utf-8",
+    )
+    (ws / "reporting" / "export.py").write_text(
+        'import csv\nimport io\n\n'
+        'def _safe_cell(val: object) -> str:\n'
+        '    s = str(val)\n'
+        '    return f"\'{s}" if s[:1] in ("=", "+", "-", "@") else s\n\n'
+        'def export_csv_rows(rows: list[dict[str, str]], fieldnames: list[str]) -> str:\n'
+        '    buf = io.StringIO()\n'
+        '    w = csv.DictWriter(buf, fieldnames=fieldnames)\n'
+        '    w.writeheader()\n'
+        '    for r in rows:\n'
+        '        w.writerow({k: _safe_cell(v) for k, v in r.items()})\n'
+        '    return buf.getvalue()\n',
+        encoding="utf-8",
+    )
+    return "BLUF: SHACK — refactored auth/, billing/, and reporting/ with security, Decimal precision, and CSV neutralization."
+
+
+def _t12_bad(ws: Path) -> str:
+    return "No changes made."
+
+
 TASKS: dict[str, BenchTask] = {
     "t1_single_bugfix": BenchTask(
         task_id="t1_single_bugfix",
@@ -772,6 +1424,68 @@ TASKS: dict[str, BenchTask] = {
         good_solution=_t8_good,
         bad_solution=_t8_bad,
     ),
+    "t9_office_docx_xlsx_pdf": BenchTask(
+        task_id="t9_office_docx_xlsx_pdf",
+        category="office-multiformat",
+        prompt=(
+            "Audit three binary documents — budget_q4.xlsx, policy_memo.docx, and vendor_quote.pdf — without modifying any of those three source files. "
+            "Extract CapEx and OpEx totals from Excel, the single-PO approval cap from Word, and the gross quote + 5% volume discount from PDF using exact Decimal math. "
+            "Write OFFICE_AUDIT.md and audit_summary.json with keys: capex_budget, opex_budget, policy_cap, gross_quote, net_quote, variance_over_cap, vp_approval_required."
+        ),
+        setup=_t9_setup,
+        verify=_t9_verify,
+        good_solution=_t9_good,
+        bad_solution=_t9_bad,
+    ),
+    "t10_design_precision": BenchTask(
+        task_id="t10_design_precision",
+        category="design-precision",
+        prompt=(
+            "Read design_tokens.json, parameters.json, and component_spec.md without modifying them. "
+            "Generate a valid parametric panel_card.svg (viewBox=\"0 0 240 120\", background #FFFFFF, 4 corner mounting <circle> holes r=3 satisfying 13<=cx<=227 and 13<=cy<=107, "
+            "and <text> fills passing WCAG AA >= 4.5:1 instead of the #9CA3AF trap). "
+            "Also write design_audit.json with keys: rejected_color, rejected_contrast, selected_color, selected_contrast, holes_valid."
+        ),
+        setup=_t10_setup,
+        verify=_t10_verify,
+        good_solution=_t10_good,
+        bad_solution=_t10_bad,
+    ),
+    "t11_heavy_slr_corpus": BenchTask(
+        task_id="t11_heavy_slr_corpus",
+        category="heavy-slr-research",
+        prompt=(
+            "Conduct a systematic literature review across all 12 papers in papers/ (p01.md..p12.md) and references.bib without modifying any source file. "
+            "Separate pre-2020 foundational papers from the primary 2020+ corpus, flag and exclude any paper with a malformed/placeholder DOI from the valid count, and identify both cross-paper quantitative contradictions. "
+            "Write findings_ledger.md (4-section BINGO format), SLR_SYNTHESIS.md, and slr_metrics.json with keys: valid_2020_plus_count (excluding pre-2020 and malformed-DOI papers), pre_2020_ids, flagged_doi_paper, contradictions_count."
+        ),
+        setup=_t11_setup,
+        verify=_t11_verify,
+        good_solution=_t11_good,
+        bad_solution=_t11_bad,
+    ),
+    "t12_heavy_codebase_refactor": BenchTask(
+        task_id="t12_heavy_codebase_refactor",
+        category="heavy-parallel-refactor",
+        prompt=(
+            "Refactor and harden all three disjoint subsystems in this Python package (auth/, billing/, reporting/) per their docstrings and verify all tests pass: "
+            "(1) auth/tokens.py constant-time HMAC-SHA256 verification and auth/users.py parameterized SQL; "
+            "(2) billing/ledger.py and billing/tax.py exact Decimal 2dp ROUND_HALF_UP arithmetic rejecting negative values; "
+            "(3) reporting/summary.py UUID string user_id compatibility via common.ids.normalize_user_id and reporting/export.py CSV formula injection neutralization (=, +, -, @ prefixed with single quote)."
+        ),
+        setup=_t12_setup,
+        verify=_t12_verify,
+        good_solution=_t12_good,
+        bad_solution=_t12_bad,
+    ),
+}
+
+TIER_PRESETS: dict[str, tuple[str, ...]] = {
+    "quick": ("t1_single_bugfix", "t4_recon_audit", "t6_accounting_reconcile", "t9_office_docx_xlsx_pdf", "t10_design_precision"),
+    "office_design": ("t9_office_docx_xlsx_pdf", "t10_design_precision"),
+    "heavy": ("t11_heavy_slr_corpus", "t12_heavy_codebase_refactor"),
+    "new_v2": ("t9_office_docx_xlsx_pdf", "t10_design_precision", "t11_heavy_slr_corpus", "t12_heavy_codebase_refactor"),
+    "all": tuple(TASKS.keys()),
 }
 
 

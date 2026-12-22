@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Package validator for task-force (spec-ops v0.3.1).
+"""Package validator for task-force (spec-ops v0.3.2).
 
 Checks manifest schemas, 10-agent roster (alpha..juliet) frontmatter & read-only
-invariants, prompt byte budgets, 9 domain packs, forbidden local personal paths/secrets,
-and zero binary/bytecode files.
+invariants, tighter prompt byte budgets, Battle Drills + 9 domain packs, hooks.json
+& bundled hook scripts, forbidden local personal paths/secrets, and zero binaries.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ EXPECTED_AGENTS = (
 )
 EXPECTED_REFS = (
     "skills/spec-ops/references/doctrine-comms.md",
+    "skills/spec-ops/references/battle-drills.md",
     "skills/spec-ops/references/domains/finance-accounting.md",
     "skills/spec-ops/references/domains/science-research.md",
     "skills/spec-ops/references/domains/business-strategy.md",
@@ -37,6 +38,22 @@ EXPECTED_REFS = (
     "skills/spec-ops/references/domains/mech-cad.md",
     "skills/spec-ops/references/domains/fea-cfd.md",
     "skills/spec-ops/references/domains/hw-fpga.md",
+)
+EXPECTED_HOOKS = (
+    "hooks/ipb_map.py",
+    "hooks/bingo_watchdog.py",
+    "hooks/roe_gate.py",
+)
+EXPECTED_BENCH = (
+    "benchmarks/BENCHMARK_SPEC.md",
+    "benchmarks/agentic/fixtures_gen.py",
+    "benchmarks/agentic/runners/base.py",
+    "benchmarks/agentic/runners/agy_runner.py",
+    "benchmarks/agentic/runners/claude_runner.py",
+    "benchmarks/agentic/runners/codex_runner.py",
+    "benchmarks/agentic/runners/opencode_runner.py",
+    "benchmarks/promptfoo/tests_v032.yaml",
+    "benchmarks/promptfoo/arms/brief.js",
 )
 FORBIDDEN_EXTENSIONS = {".exe", ".dll", ".msi", ".bat", ".cmd", ".pyc", ".pyo"}
 FORBIDDEN_PATTERNS = (
@@ -94,8 +111,8 @@ def main() -> int:
         errors.append("Missing rules/AGENTS.md")
     else:
         size = rules_path.stat().st_size
-        if size > 1950:
-            errors.append(f"rules/AGENTS.md too large: {size} B (budget <= 1950 B)")
+        if size > 1650:
+            errors.append(f"rules/AGENTS.md too large: {size} B (budget <= 1650 B)")
 
     # 3. Agents frontmatter, model: inherit, byte budget, and hotel read-only
     for name in EXPECTED_AGENTS:
@@ -125,15 +142,36 @@ def main() -> int:
         fm = parse_frontmatter(skill_path.read_text(encoding="utf-8"))
         if fm.get("name") != "spec-ops":
             errors.append(f"SKILL.md name mismatch: {fm.get('name')!r}")
-        if skill_path.stat().st_size > 4300:
-            errors.append(f"SKILL.md too large: {skill_path.stat().st_size} B (budget <= 4300 B)")
+        if skill_path.stat().st_size > 3500:
+            errors.append(f"SKILL.md too large: {skill_path.stat().st_size} B (budget <= 3500 B)")
     comms_path = ROOT / "skills" / "spec-ops" / "references" / "doctrine-comms.md"
-    if comms_path.is_file() and comms_path.stat().st_size > 2050:
-        errors.append(f"doctrine-comms.md too large: {comms_path.stat().st_size} B (budget <= 2050 B)")
+    if comms_path.is_file() and comms_path.stat().st_size > 2350:
+        errors.append(f"doctrine-comms.md too large: {comms_path.stat().st_size} B (budget <= 2350 B)")
 
     for ref in EXPECTED_REFS:
         if not (ROOT / ref).is_file():
             errors.append(f"Missing reference file: {ref}")
+
+    # 4b. Lifecycle hooks.json & bundled hook scripts
+    hooks_json = ROOT / "hooks.json"
+    hook_count = 0
+    if not hooks_json.is_file():
+        errors.append("Missing root hooks.json")
+    else:
+        try:
+            hdata = json.loads(hooks_json.read_text(encoding="utf-8"))
+            if not isinstance(hdata, dict):
+                errors.append("hooks.json must be a JSON object")
+            else:
+                hook_count = len(hdata)
+        except json.JSONDecodeError as exc:
+            errors.append(f"Invalid hooks.json: {exc}")
+    for hk in EXPECTED_HOOKS:
+        if not (ROOT / hk).is_file():
+            errors.append(f"Missing hook script: {hk}")
+    for bf in EXPECTED_BENCH:
+        if not (ROOT / bf).is_file():
+            errors.append(f"Missing benchmark file: {bf}")
 
     # 5. Scan for forbidden binaries, bytecode, personal paths, or secrets
     for path in ROOT.rglob("*"):
@@ -168,7 +206,7 @@ def main() -> int:
         f"VALIDATION PASS: task-force/spec-ops v{version} | "
         f"{len(EXPECTED_AGENTS)} agents ({agents_sz} B), rules ({rules_sz} B), "
         f"skill ({skill_path.stat().st_size} B), comms ({comms_path.stat().st_size} B), "
-        f"{len(EXPECTED_REFS)-1} domain packs, 0 leaks, 0 binaries."
+        f"{hook_count} hooks, {len(EXPECTED_REFS)-2} domain packs + battle-drills, 0 leaks, 0 binaries."
     )
     return 0
 
