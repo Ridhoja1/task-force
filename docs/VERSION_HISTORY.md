@@ -1,10 +1,10 @@
-# Version History & Architectural Lineage (`v0.1` → `v0.3.2`)
+# Version History & Architectural Lineage (`v0.1` → `v0.3.3`)
 
 Complete record of architectural changes, empirical benchmark findings, bug fixes, and lessons learned across every iteration of **`task-force:spec-ops`**.
 
 ---
 
-## Summary Matrix (`v0.1` → `v0.3.2`)
+## Summary Matrix (`v0.1` → `v0.3.3`)
 
 | Version | Date | Key Milestone | Core Footprint (`AGENTS` / `SKILL`) | Roster / Hooks / Packs | Headline Empirical Result |
 | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -12,7 +12,8 @@ Complete record of architectural changes, empirical benchmark findings, bug fixe
 | **`v0.2.0`** *(tag)* | 2026-12-08 | First `task-force:spec-ops` F3EAD + ACP-125 build | `1,835 B` / `4,632 B` | 8 / 0 / 5 | Exposed 3 bugs: over-dispatch (`4` subagents, `+60.6%` tokens), verbose ASCII templates, unisolated baseline |
 | **`v0.3.0`** *(tag)* | 2026-12-08 | Strict Spawn Gate + Compressed ACP-125 Radio + Isolated Baseline | `1,451 B` / `3,367 B` | 8 / 0 / 5 | Promptfoo `6/6` (`-67.2%` chars, `-20.5%` lat); Agentic `-10.7%` out tok, `-27.3%` time, `0` over-spawns |
 | **`v0.3.1`** *(tag)* | 2026-12-19 | 10-Unit Generalist Roster (`+india`, `+juliet`) + Neon/Helium PACE + Multi-Domain Suite | `1,873 B` / `4,158 B` | 10 / 0 / 9 | Agentic 5-task `-21.0%` out, `-35.4%` think, `-13.0%` time (Accounting `t6`: `-50.7%` out, `-46.4%` time); Promptfoo `10/10` (`-57.9%` chars) |
-| **`v0.3.2`** *(tag)* | 2026-12-22 | OODA Battle Drills + Link 16 Delta/`CCIR` + 3 Zero-LLM Hooks (Smart Gate) + Portable Test Suite v2 | **`1,643 B` / `3,496 B`** | **10 / 3 / 9 + 6 Drills** | `hooks OFF` cut `v0.3.1` out `-32.6%`, think `-47.6%`, time `-22.9%`; Smart Gate `hooks ON` beat `hooks OFF` (`-8.4%` time, `-8.0%` tok); Promptfoo `12/12` (`-62.0%` chars, `-31.1%` lat); Run 1 (`t9`–`t12` Office/Design/Heavy): `-8.5%` out, `-10.5%` think, `-6.6%` time |
+| **`v0.3.2`** *(tag)* | 2026-12-22 | OODA Battle Drills + Link 16 Delta/`CCIR` + 3 Zero-LLM Hooks (Smart Gate) + Portable Test Suite v2 | `1,643 B` / `3,496 B` | 10 / 3 / 9 + 6 Drills | `hooks OFF` cut `v0.3.1` out `-32.6%`, think `-47.6%`, time `-22.9%`; Promptfoo `12/12`; Run 1 (`t9`–`t12`): `-8.5%` out, `-6.6%` time |
+| **`v0.3.3`** *(tag)* | 2026-12-22 | Post-Audit Hardening (PR #1 `@karbonite03` + PR #2 + Windows Cleanup Parity) + Cross-Platform CI | **`1,643 B` / `3,496 B`** | **10 / 3 (`force_ask`) / 9 + 6 Drills** | Full 5-task `hooks ON` beat `baseline` (`-14.1%` out, `-21.2%` time) & `hooks OFF` (`-4.8%` out, `-16.9%` time); `t9`–`t12` `4/4` PASS (`-9.7%` out, `-11.9%` time; `t9` Office `-31.8%` tok); Promptfoo `12/12` strict radio (`-19.5%` comp tok); CI PASS |
 
 ---
 
@@ -48,6 +49,11 @@ Complete record of architectural changes, empirical benchmark findings, bug fixe
   - Added harness-agnostic Model PACE tier mapping for Claude/Codex/OpenCode/OSS.
   - Built pure-stdlib `fixtures_gen.py` (`.xlsx`/`.docx`/`%PDF-1.4`), expanded `tasks.py` to `12` tasks (`+t9` Office, `+t10` Design/WCAG/SVG, `+t11` 12-paper Heavy SLR, `+t12` 12-file 3-subsystem Refactor), added pluggable `runners/` (`agy`, `claude`, `codex`, `opencode`), `--runs N`/`--rotate`/`--rescore`/`brief`, multi-provider Promptfoo configs (`claude`, `openai`, `ollama`, `multi`), runtime Python execution in `metrics.js`, and [`benchmarks/BENCHMARK_SPEC.md`](../benchmarks/BENCHMARK_SPEC.md).
 - Report: [`benchmarks/BENCHMARK_REPORT_v0.3.2.md`](../benchmarks/BENCHMARK_REPORT_v0.3.2.md).
+
+### `v0.3.3` — Post-Audit Security Hardening, CI & Windows Parity (`84` Archived Sessions in `benchmarks/history/v0.3.3.md`)
+- **External Audit & PR #1 (`@karbonite03` + Claude):** Closed 14 defects across hooks (`roe_gate` `force_ask` + wider git/PowerShell/cmd/flash/`manage_task` coverage + anti-ReDoS, `python3` fallback, `8 MB` tail in `bingo_watchdog`, hardware/firmware/Office extensions & `300+` marker in `ipb_map`), helpers (`toggle_hooks --installed`, broader leak/hook checks in `validate_package`, UTF-8-safe `text_hygiene`), and benchmarks (stricter `t1`/`t11`/`code_minimal`/`roe_block` graders, timeout capture, hooks restore, Codex `--sandbox workspace-write`).
+- **PR #2 & `v0.3.3` Release Hardening:** Preserved `hooks/` SkillSpector `0/100 LOW SAFE` by moving the 27-vector destructive test matrix to `scripts/test_hooks.py`; made `roe_gate` fail closed on unexpected errors; fixed `ipb_map` truncated `size_hint`; added `.gitattributes` + LF-normalized byte budgets; added cross-platform GitHub Actions CI (`.github/workflows/ci.yml`); fixed Windows `TemporaryDirectory` cleanup locks (`ignore_cleanup_errors=True`); and verified zero performance regression across 59 live runs.
+- Report: [`benchmarks/BENCHMARK_REPORT_v0.3.3.md`](../benchmarks/BENCHMARK_REPORT_v0.3.3.md).
 
 ---
 

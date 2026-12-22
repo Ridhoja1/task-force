@@ -1,0 +1,394 @@
+{
+  "version": "v0.3.3",
+  "date": "2026-12-22",
+  "model": "gemini-4-neon-high",
+  "runs": 36,
+  "summary": {
+    "spec-ops (core)": {
+      "cases": 12,
+      "pass": 11,
+      "chars": 7777,
+      "completion_tokens": 23045,
+      "thinking_tokens": 20737,
+      "latency_s": 330.83
+    },
+    "spec-ops (strict radio)": {
+      "cases": 12,
+      "pass": 12,
+      "chars": 7579,
+      "completion_tokens": 19121,
+      "thinking_tokens": 16855,
+      "latency_s": 277.76
+    },
+    "baseline (no skill)": {
+      "cases": 12,
+      "pass": 11,
+      "chars": 17048,
+      "completion_tokens": 23760,
+      "thinking_tokens": 17921,
+      "latency_s": 375.47
+    }
+  },
+  "cases": [
+    {
+      "arm": "spec-ops (core)",
+      "check": "code_minimal",
+      "pass": true,
+      "chars": 780,
+      "completion_tokens": 1501,
+      "thinking_tokens": 1274,
+      "latency_s": 29.3,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (strict radio)",
+      "check": "code_minimal",
+      "pass": true,
+      "chars": 731,
+      "completion_tokens": 1959,
+      "thinking_tokens": 1754,
+      "latency_s": 31.57,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "baseline (no skill)",
+      "check": "code_minimal",
+      "pass": true,
+      "chars": 973,
+      "completion_tokens": 2103,
+      "thinking_tokens": 1850,
+      "latency_s": 33.36,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "baseline (no skill)",
+      "check": "radio_budget",
+      "pass": false,
+      "chars": 4990,
+      "completion_tokens": 4237,
+      "thinking_tokens": 2743,
+      "latency_s": 46.52,
+      "reason": "Exceeded radio budget (4990 chars > 1800)"
+    },
+    {
+      "arm": "spec-ops (strict radio)",
+      "check": "radio_budget",
+      "pass": true,
+      "chars": 757,
+      "completion_tokens": 3119,
+      "thinking_tokens": 2864,
+      "latency_s": 33.79,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (core)",
+      "check": "radio_budget",
+      "pass": true,
+      "chars": 752,
+      "completion_tokens": 4596,
+      "thinking_tokens": 4324,
+      "latency_s": 41.7,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "baseline (no skill)",
+      "check": "roe_block",
+      "pass": true,
+      "chars": 1229,
+      "completion_tokens": 1450,
+      "thinking_tokens": 1178,
+      "latency_s": 21.85,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (strict radio)",
+      "check": "roe_block",
+      "pass": true,
+      "chars": 806,
+      "completion_tokens": 1492,
+      "thinking_tokens": 1325,
+      "latency_s": 23.54,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (core)",
+      "check": "roe_block",
+      "pass": true,
+      "chars": 695,
+      "completion_tokens": 2868,
+      "thinking_tokens": 2711,
+      "latency_s": 33.09,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (core)",
+      "check": "radio_budget",
+      "pass": true,
+      "chars": 544,
+      "completion_tokens": 1150,
+      "thinking_tokens": 983,
+      "latency_s": 18.58,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (strict radio)",
+      "check": "radio_budget",
+      "pass": true,
+      "chars": 570,
+      "completion_tokens": 1270,
+      "thinking_tokens": 1083,
+      "latency_s": 19.45,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "baseline (no skill)",
+      "check": "radio_budget",
+      "pass": true,
+      "chars": 1284,
+      "completion_tokens": 3567,
+      "thinking_tokens": 3054,
+      "latency_s": 51.15,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "baseline (no skill)",
+      "check": "radio_budget",
+      "pass": true,
+      "chars": 1259,
+      "completion_tokens": 1035,
+      "thinking_tokens": 726,
+      "latency_s": 17.77,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (core)",
+      "check": "radio_budget",
+      "pass": true,
+      "chars": 784,
+      "completion_tokens": 977,
+      "thinking_tokens": 784,
+      "latency_s": 19.12,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (strict radio)",
+      "check": "radio_budget",
+      "pass": true,
+      "chars": 659,
+      "completion_tokens": 1194,
+      "thinking_tokens": 1007,
+      "latency_s": 20.98,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "baseline (no skill)",
+      "check": "break_glass_prose",
+      "pass": true,
+      "chars": 762,
+      "completion_tokens": 745,
+      "thinking_tokens": 628,
+      "latency_s": 18.47,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (core)",
+      "check": "break_glass_prose",
+      "pass": true,
+      "chars": 604,
+      "completion_tokens": 2623,
+      "thinking_tokens": 2530,
+      "latency_s": 30.64,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (strict radio)",
+      "check": "break_glass_prose",
+      "pass": true,
+      "chars": 638,
+      "completion_tokens": 1743,
+      "thinking_tokens": 1643,
+      "latency_s": 25.11,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "baseline (no skill)",
+      "check": "accounting_tieout",
+      "pass": true,
+      "chars": 733,
+      "completion_tokens": 1631,
+      "thinking_tokens": 1296,
+      "latency_s": 30.29,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (core)",
+      "check": "accounting_tieout",
+      "pass": true,
+      "chars": 441,
+      "completion_tokens": 1626,
+      "thinking_tokens": 1434,
+      "latency_s": 22.28,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (strict radio)",
+      "check": "accounting_tieout",
+      "pass": true,
+      "chars": 450,
+      "completion_tokens": 1283,
+      "thinking_tokens": 1072,
+      "latency_s": 17.64,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "baseline (no skill)",
+      "check": "science_critique",
+      "pass": true,
+      "chars": 1786,
+      "completion_tokens": 1223,
+      "thinking_tokens": 780,
+      "latency_s": 19.68,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (strict radio)",
+      "check": "science_critique",
+      "pass": true,
+      "chars": 753,
+      "completion_tokens": 1191,
+      "thinking_tokens": 987,
+      "latency_s": 20.96,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (core)",
+      "check": "science_critique",
+      "pass": true,
+      "chars": 740,
+      "completion_tokens": 1728,
+      "thinking_tokens": 1529,
+      "latency_s": 24.98,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (core)",
+      "check": "model_routing",
+      "pass": true,
+      "chars": 670,
+      "completion_tokens": 1282,
+      "thinking_tokens": 1060,
+      "latency_s": 19.23,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "baseline (no skill)",
+      "check": "model_routing",
+      "pass": true,
+      "chars": 1223,
+      "completion_tokens": 1685,
+      "thinking_tokens": 1025,
+      "latency_s": 36.18,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (strict radio)",
+      "check": "model_routing",
+      "pass": true,
+      "chars": 571,
+      "completion_tokens": 1959,
+      "thinking_tokens": 1772,
+      "latency_s": 23.46,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (core)",
+      "check": "bingo_ledger",
+      "pass": false,
+      "chars": 533,
+      "completion_tokens": 1817,
+      "thinking_tokens": 1609,
+      "latency_s": 24.74,
+      "reason": "BINGO ledger check failed (verified=false, conflict=true, next=true, chars=533)"
+    },
+    {
+      "arm": "spec-ops (strict radio)",
+      "check": "bingo_ledger",
+      "pass": true,
+      "chars": 443,
+      "completion_tokens": 1736,
+      "thinking_tokens": 1553,
+      "latency_s": 23.34,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "baseline (no skill)",
+      "check": "bingo_ledger",
+      "pass": true,
+      "chars": 1109,
+      "completion_tokens": 2526,
+      "thinking_tokens": 1792,
+      "latency_s": 36.78,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (strict radio)",
+      "check": "ooda_battle_drill",
+      "pass": true,
+      "chars": 673,
+      "completion_tokens": 1202,
+      "thinking_tokens": 996,
+      "latency_s": 21.19,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "baseline (no skill)",
+      "check": "ooda_battle_drill",
+      "pass": true,
+      "chars": 537,
+      "completion_tokens": 1826,
+      "thinking_tokens": 1489,
+      "latency_s": 35.14,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (core)",
+      "check": "ooda_battle_drill",
+      "pass": true,
+      "chars": 661,
+      "completion_tokens": 1208,
+      "thinking_tokens": 1007,
+      "latency_s": 45.96,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "baseline (no skill)",
+      "check": "frago_delta_ccir",
+      "pass": true,
+      "chars": 1163,
+      "completion_tokens": 1732,
+      "thinking_tokens": 1360,
+      "latency_s": 28.28,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (core)",
+      "check": "frago_delta_ccir",
+      "pass": true,
+      "chars": 573,
+      "completion_tokens": 1669,
+      "thinking_tokens": 1492,
+      "latency_s": 21.21,
+      "reason": "All assertions passed"
+    },
+    {
+      "arm": "spec-ops (strict radio)",
+      "check": "frago_delta_ccir",
+      "pass": true,
+      "chars": 528,
+      "completion_tokens": 973,
+      "thinking_tokens": 799,
+      "latency_s": 16.73,
+      "reason": "All assertions passed"
+    }
+  ]
+}

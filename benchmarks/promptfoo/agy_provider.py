@@ -63,7 +63,7 @@ def call_api(prompt: str, options: dict[str, Any], context: dict[str, Any]) -> d
         cmd.extend(["--model", str(model)])
     cmd.append(f"--print={prompt}")
 
-    with tempfile.TemporaryDirectory(prefix="pf_agy_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="pf_agy_", ignore_cleanup_errors=True) as tmp:
         try:
             proc = subprocess.run(
                 cmd,

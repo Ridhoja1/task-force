@@ -1,6 +1,7 @@
 # Task Force (`spec-ops` C2 Doctrine)
 
-[![Version](https://img.shields.io/badge/version-v0.3.2-blue)](#release-history)
+[![Version](https://img.shields.io/badge/version-v0.3.3-blue)](#release-history)
+[![CI](https://github.com/Ridhoja1/task-force/actions/workflows/ci.yml/badge.svg)](https://github.com/Ridhoja1/task-force/actions/workflows/ci.yml)
 [![Platform](https://img.shields.io/badge/Antigravity-Plugin%20(CLI%20%26%20IDE)-indigo)](#installation--usage)
 [![Security](https://img.shields.io/badge/SkillSpector-15%2F100%20Skill%20%7C%200%2F100%20Hooks-brightgreen)](#validation-security--benchmarking)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
@@ -45,28 +46,27 @@
 
 All benchmarks run live headless Antigravity CLI (`agy --output-format json`) sessions with **isolated baseline execution** (`task-force` disabled during baseline arms and restored in `finally:`), **recursive `transcript.jsonl` token accounting** (parent + all spawned subagents), and automatic archival into consolidated release logs.
 
-### Release Summary (`v0.2.0` → `v0.3.0` → `v0.3.1` → `v0.3.2`)
+### Release Summary (`v0.2.0` → `v0.3.0` → `v0.3.1` → `v0.3.2` → `v0.3.3`)
 
-| Metric | `v0.2.0` (Alpha) | `v0.3.0` | `v0.3.1` | `v0.3.2` (Current) |
+| Metric | `v0.3.0` | `v0.3.1` | `v0.3.2` | `v0.3.3` (Current) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Core Footprint (`AGENTS` / `SKILL`)** | `1,835 B` / `4,632 B` | `1,451 B` / `3,367 B` | `1,873 B` / `4,158 B` | **`1,643 B` (-12.3%) / `3,496 B` (-15.9%)** |
-| **Roster / Hooks / Domain Packs** | 8 / 0 / 5 | 8 / 0 / 5 | 10 / 0 / 9 | **10 / 3 (`< 12 ms`) / 9 + 6 Battle Drills** |
-| **Agentic A/B Output Delta (`hooks OFF`, `n=1`)** | `+60.6%` | `-10.7%` | `-21.0%` | **`-32.6%` vs `v0.3.1` (`-47.6%` thinking, `-22.9%` time; `5/5` PASS)** *(provisional `n=1`)* |
-| **Smart-Gate Hooks (`t1+t4+t7+t8` vs full 5-task)** | — | — | `22,405` tok · `222.0s` | **4-task `13,016` tok · `151.9s`; full 5-task `30,078` tok · `296s` (`n=1` unconfirmed — see report)** |
-| **Test Suite v2 Smoke (`t9`–`t12`, `n=1`)** | — | — | — | **`-8.5%` out tok · `-10.5%` think · `-6.6%` time · `-16.1%` chars (`0` false-spawns; `n=1` smoke)** |
-| **Promptfoo Pass (`core` / `strict radio`)** | `4/6` / `4/6` | `6/6` / `6/6` | `10/10` / `10/10` | **`11/12` / `12/12` vs baseline `9/12`** *(all 3 baseline fails were length caps)* |
-| **Promptfoo Compression & Latency** | `-14%` / `+20%` | `-67%` / `-20%` lat | `-58%` / `-25%` lat | **`-62%` chars (`-63%` on 7 clean cases; latency gain unconfirmed pending clean-home re-run)** |
+| **Core Footprint (`AGENTS` / `SKILL`)** | `1,451 B` / `3,367 B` | `1,873 B` / `4,158 B` | `1,643 B` / `3,496 B` | **`1,643 B` / `3,496 B`** *(LF-normalized)* |
+| **Roster / Hooks / Domain Packs** | 8 / 0 / 5 | 10 / 0 / 9 | 10 / 3 / 9 + 6 Drills | **10 / 3 (`force_ask`, fail-closed) / 9 + 6 Drills** |
+| **Core 5-Task Full Totals (`hooks ON`, `n=1`)** | `-10.7%` out | `-21.0%` out | `30,078` tok · `296s` *(unconfirmed)* | **`26,622` tok (-14.1% vs base / -4.8% vs OFF) · `253.3s` (-21.2% / -16.9%) · `5/5` PASS** |
+| **Test Suite v2 (`t9`–`t12`, `n=1`)** | — | — | `-8.5%` out · `-6.6%` time | **`-9.7%` out · `-11.9%` time · `-22.6%` chars · `4/4` PASS (`t9` Office: `-31.8%` tok)** |
+| **Promptfoo Pass (`core` / `strict radio`)** | `6/6` / `6/6` | `10/10` / `10/10` | `11/12` / `12/12` | **`11/12` / `12/12` (`100%`)** *(stricter `code_minimal` + `roe_block` graders)* |
+| **Promptfoo Compression (`strict radio`)** | `-67%` chars | `-58%` chars | `-62%` chars | **`-55.5%` chars · `-19.5%` comp tok (`-8.8%` vs `v0.3.2`)** |
 
-> **Methodological Caveat (`v0.3.2` External Audit):** All `v0.3.2` live figures above are **`n=1` provisional runs** prior to `--runs 3 --rotate` statistical validation. The full 5-task `hooks ON` run (`30,078` tok / `296s` with tuned `t7`; `53,301` tok / `470s` before `MIN_FILES=4` tuning) did not beat `hooks OFF` (`24,166` tok / `252s`) once single-run `t6` variance is included, and 5/12 Promptfoo baseline runs accessed on-disk plugin files despite `agy plugin disable`. See [BENCHMARK_REPORT_v0.3.2.md](./benchmarks/BENCHMARK_REPORT_v0.3.2.md) for full raw disclosures.
+> **Methodological Caveat:** All `v0.3.2`/`v0.3.3` live figures above are **`n=1` provisional verification runs** (disclosing full 5-task totals with zero exclusions). Multi-rep rotated statistical benchmarks (`--runs 3 --rotate`) under clean-home isolation are scheduled for `v0.4.0`. See [BENCHMARK_REPORT_v0.3.3.md](./benchmarks/BENCHMARK_REPORT_v0.3.3.md) and [BENCHMARK_REPORT_v0.3.2.md](./benchmarks/BENCHMARK_REPORT_v0.3.2.md).
 
 ### Reports, Research & Archived Test History
 
-- **Current Benchmark Report (`v0.3.2`):** [benchmarks/BENCHMARK_REPORT_v0.3.2.md](./benchmarks/BENCHMARK_REPORT_v0.3.2.md)
+- **Current Benchmark Report (`v0.3.3`):** [benchmarks/BENCHMARK_REPORT_v0.3.3.md](./benchmarks/BENCHMARK_REPORT_v0.3.3.md)
 - **Version History & Lineage:** [docs/VERSION_HISTORY.md](./docs/VERSION_HISTORY.md)
 - **Research Reference (`v0.3.2`):** [docs/RESEARCH_v0.3.2_C2_EFFICIENCY.md](./docs/RESEARCH_v0.3.2_C2_EFFICIENCY.md)
 - **Cross-Platform AI Agent Handoff Guide:** [HANDOFF_FOR_AI_AGENTS.md](./HANDOFF_FOR_AI_AGENTS.md)
-- **Previous Reports:** [BENCHMARK_REPORT_v0.3.1.md](./benchmarks/BENCHMARK_REPORT_v0.3.1.md) · [BENCHMARK_REPORT_v0.3.md](./benchmarks/BENCHMARK_REPORT_v0.3.md)
-- **Consolidated Session Transcripts (`164` archived runs):** [benchmarks/history/INDEX.md](./benchmarks/history/INDEX.md) ([`v0.3.2.md`](./benchmarks/history/v0.3.2.md) · [`v0.3.1.md`](./benchmarks/history/v0.3.1.md) · [`v0.3.md`](./benchmarks/history/v0.3.md) · [`v0.2.md`](./benchmarks/history/v0.2.md))
+- **Previous Reports:** [BENCHMARK_REPORT_v0.3.2.md](./benchmarks/BENCHMARK_REPORT_v0.3.2.md) · [BENCHMARK_REPORT_v0.3.1.md](./benchmarks/BENCHMARK_REPORT_v0.3.1.md) · [BENCHMARK_REPORT_v0.3.md](./benchmarks/BENCHMARK_REPORT_v0.3.md)
+- **Consolidated Session Transcripts (`248` archived runs):** [benchmarks/history/INDEX.md](./benchmarks/history/INDEX.md) ([`v0.3.3.md`](./benchmarks/history/v0.3.3.md) · [`v0.3.2.md`](./benchmarks/history/v0.3.2.md) · [`v0.3.1.md`](./benchmarks/history/v0.3.1.md) · [`v0.3.md`](./benchmarks/history/v0.3.md) · [`v0.2.md`](./benchmarks/history/v0.2.md))
 - **Portable Benchmark Specification:** [benchmarks/BENCHMARK_SPEC.md](./benchmarks/BENCHMARK_SPEC.md)
 - **Benchmark Suite Documentation:** [benchmarks/README.md](./benchmarks/README.md)
 
@@ -134,7 +134,7 @@ try { npx -y promptfoo@latest eval -c benchmarks/promptfoo/promptfooconfig.yaml 
 ```text
 task-force/
 ├── .antigravity-plugin/marketplace.json   # Marketplace catalog metadata
-├── plugin.json                            # Plugin manifest (v0.3.2)
+├── plugin.json                            # Plugin manifest (v0.3.3)
 ├── hooks.json                             # Toggleable lifecycle hooks manifest
 ├── hooks/                                 # Zero-LLM stdlib hooks (< 12 ms each)
 │   ├── ipb_map.py                         # SessionStart smart-gated IPB terrain map
@@ -161,6 +161,7 @@ task-force/
 
 ## Release History
 
+- **`v0.3.3` (2026-12-22):** Post-audit security hardening & Windows parity release (credit: `@karbonite03` external audit & PR #1). Upgraded `roe-gate` to fail-closed `decision: "force_ask"`, expanded bypass coverage (`git -C`/`--no-pager`/`reset --hard`/`clean -f`, PowerShell/cmd deletes, extra flashers, `manage_task` stdin), added `python3` fallback in `hooks.json`, dynamic `8 MB` tail scan in `bingo-watchdog`, hardware/firmware/Office extensions & truncated `300+` bounds in `ipb-map`, `--installed` in `toggle_hooks.py`, stricter leak/hook checks + LF byte budgets + `.gitattributes`, UTF-8-safe `text_hygiene.py`, stricter security graders (`t1`, `t11`, `code_minimal`, `roe_block`), Windows `ignore_cleanup_errors=True` across benchmark harnesses, cross-platform GitHub Actions CI, and full `v0.3.3` live verification (`5/5` core, `4/4` `t9`–`t12`, `12/12` strict radio Promptfoo).
 - **`v0.3.2` (2026-12-22):** Added Boyd OODA `Orient -> Act` Battle Drills (`BD-1`..`BD-6`), Link 16 delta/`CCIR` typed return contracts, 5 `ATP 1-02.1` control brevity codes (`TALLY`, `NO JOY`, `SHACK`, `ABORT`, `PLAYTIME`), core prompt compression (`AGENTS.md` `-12.3%`, `SKILL.md` `-15.9%`), cross-platform Model PACE mapping, 3 toggleable zero-LLM lifecycle hooks (`ipb-map` Smart Gate, `bingo-watchdog`, `roe-gate`, SkillSpector `0/100`), and Portable Test Suite v2 (`12` tasks with pure-stdlib Office/PDF fixtures, 4 CLI runners `agy`/`claude`/`codex`/`opencode`, `brief` control arm, multi-provider Promptfoo configs, and `BENCHMARK_SPEC.md`).
 - **`v0.3.1` (2026-12-19):** Expanded roster from 8 → 10 units (`+india` J8 Finance/Quant, `+juliet` J2/J3 Synthesis & `BINGO` Steward), generalized `alpha`–`hotel`, added 4 non-engineering/long-horizon domain packs, set default `gemini-4-neon-high` / `gemini-helium-xhigh` Model PACE, and expanded benchmarks to 8 agentic tasks + 10 Promptfoo cases + Tier 3 `run_marathon.py`.
 - **`v0.3.0` (2026-12-08):** Enforced strict Subagent Spawn Gate, compressed ACP-125 radio lexicon (`-59.5%`), isolated baseline benchmarking, and achieved `100%` (`6/6`) Promptfoo pass rate.

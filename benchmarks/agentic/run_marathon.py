@@ -103,7 +103,7 @@ def verify_ledger(ws: Path, manifest: list[dict[str, str]], up_to_wave: int) -> 
 
 def selftest() -> int:
     for profile in ("standard", "heavy"):
-        with tempfile.TemporaryDirectory(prefix=f"tf_marathon_{profile}_") as tmp:
+        with tempfile.TemporaryDirectory(prefix=f"tf_marathon_{profile}_", ignore_cleanup_errors=True) as tmp:
             ws = Path(tmp)
             manifest = seed_marathon_corpus(ws, 4, profile=profile)
             assert len(manifest) == 4
@@ -157,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         runner.prepare_arm(args.arm, isolate_baseline=isolate, toggle_hooks=False)
-        with tempfile.TemporaryDirectory(prefix="tf_marathon_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="tf_marathon_", ignore_cleanup_errors=True) as tmp:
             ws = Path(tmp)
             manifest = seed_marathon_corpus(ws, args.waves, profile=args.profile)
             for w in range(1, args.waves + 1):
