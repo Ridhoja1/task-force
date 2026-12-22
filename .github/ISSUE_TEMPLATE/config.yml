@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/Ridhoja1/task-force/security/advisories/new
+    about: Privately report roe-gate bypasses, hook security issues, or tool poisoning (do NOT open a public issue).
+  - name: Benchmark Specification & Methodology
+    url: https://github.com/Ridhoja1/task-force/blob/main/benchmarks/BENCHMARK_SPEC.md
+    about: Read the formal benchmark contract for runners, tasks, graders, and statistical claims.
