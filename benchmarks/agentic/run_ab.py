@@ -59,7 +59,7 @@ def run_single_cell(
         ws.mkdir(parents=True, exist_ok=True)
         tmp_ctx = None
     else:
-        tmp_ctx = tempfile.TemporaryDirectory(prefix=f"tfbench_{task_id}_{arm}_")
+        tmp_ctx = tempfile.TemporaryDirectory(prefix=f"tfbench_{task_id}_{arm}_", ignore_cleanup_errors=True)
         ws = Path(tmp_ctx.name)
 
     try:

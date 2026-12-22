@@ -1,6 +1,6 @@
-# AI Agent Handoff Guide — `task-force:spec-ops` (`v0.3.2`)
+# AI Agent Handoff Guide — `task-force:spec-ops` (`v0.3.3`)
 
-This repository is a **self-contained, cross-platform development package** for the **`task-force`** multi-agent plugin (`spec-ops` C2 doctrine), including full Git commit/tag history (`v0.2.0`, `v0.3.0`, `v0.3.1`, `v0.3.2`), lifecycle hooks, benchmark reports, and `164` archived test session transcripts.
+This repository is a **self-contained, cross-platform development package** for the **`task-force`** multi-agent plugin (`spec-ops` C2 doctrine), including full Git commit/tag history (`v0.2.0`, `v0.3.0`, `v0.3.1`, `v0.3.2`, `v0.3.3`), lifecycle hooks, GitHub Actions CI, benchmark reports, and `248` archived test session transcripts.
 
 ---
 
@@ -39,11 +39,10 @@ python -B benchmarks/agentic/run_ab.py --selftest
 # 4. Tier 3 multi-format marathon corpus & BINGO ledger verifier
 python -B benchmarks/agentic/run_marathon.py --selftest
 
-# 5. Lifecycle hooks (< 12 ms each, smart gate + debounce + ROE + toggle ON/OFF)
-python -B hooks/ipb_map.py --selftest
-python -B hooks/bingo_watchdog.py --selftest
-python -B hooks/roe_gate.py --selftest
+# 5. Lifecycle hooks full regression matrix (< 12 ms each, smart gate + debounce + fail-closed ROE + toggle ON/OFF)
+python -B scripts/test_hooks.py
 python -B scripts/toggle_hooks.py status
+node benchmarks/promptfoo/selftest_metrics.js
 
 # 6. Auto-archiver & active-session safety guard
 python -B benchmarks/archive_cleanup.py --selftest
@@ -79,7 +78,7 @@ python -B benchmarks/agentic/run_ab.py --runner agy --model gemini-4-neon-high -
 
 ## 5. Inspecting Past Releases & Test History
 
-- **Git Tags Included:** Run `git tag -l` (`v0.2.0`, `v0.3.0`, `v0.3.1`, `v0.3.2`).
-- **Benchmark Reports:** [`benchmarks/BENCHMARK_REPORT_v0.3.md`](./benchmarks/BENCHMARK_REPORT_v0.3.md), [`BENCHMARK_REPORT_v0.3.1.md`](./benchmarks/BENCHMARK_REPORT_v0.3.1.md), [`BENCHMARK_REPORT_v0.3.2.md`](./benchmarks/BENCHMARK_REPORT_v0.3.2.md).
-- **Curated Metric Snapshots:** [`benchmarks/reports/`](./benchmarks/reports/) (all `.json` and `.md` summary tables for `v0.2` through `v0.3.2`).
-- **Consolidated Session Transcripts (`164` runs):** [`benchmarks/history/INDEX.md`](./benchmarks/history/INDEX.md) (`smoke.md`, `v0.2.md`, `v0.3.md`, `v0.3.1.md`, `v0.3.2.md`).
+- **Git Tags Included:** Run `git tag -l` (`v0.2.0`, `v0.3.0`, `v0.3.1`, `v0.3.2`, `v0.3.3`).
+- **Benchmark Reports:** [`benchmarks/BENCHMARK_REPORT_v0.3.md`](./benchmarks/BENCHMARK_REPORT_v0.3.md), [`BENCHMARK_REPORT_v0.3.1.md`](./benchmarks/BENCHMARK_REPORT_v0.3.1.md), [`BENCHMARK_REPORT_v0.3.2.md`](./benchmarks/BENCHMARK_REPORT_v0.3.2.md), [`BENCHMARK_REPORT_v0.3.3.md`](./benchmarks/BENCHMARK_REPORT_v0.3.3.md).
+- **Curated Metric Snapshots:** [`benchmarks/reports/`](./benchmarks/reports/) (all `.json` and `.md` summary tables for `v0.2` through `v0.3.3`).
+- **Consolidated Session Transcripts (`248` runs):** [`benchmarks/history/INDEX.md`](./benchmarks/history/INDEX.md) (`smoke.md`, `v0.2.md`, `v0.3.md`, `v0.3.1.md`, `v0.3.2.md`, `v0.3.3.md`).
