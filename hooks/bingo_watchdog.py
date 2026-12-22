@@ -23,6 +23,7 @@ sys.dont_write_bytecode = True
 DEFAULT_THRESHOLD = 120_000
 BUCKET_STEP = 60_000
 TAIL_BYTES = 65_536
+MAX_TAIL_BYTES = 8_388_608
 
 
 def _is_disabled() -> bool:
@@ -38,22 +39,33 @@ def _latest_context_tokens(transcript_path: Path) -> int:
         return 0
     try:
         size = transcript_path.stat().st_size
-        with transcript_path.open("rb") as f:
-            if size > TAIL_BYTES:
-                f.seek(size - TAIL_BYTES)
-            chunk = f.read().decode("utf-8", errors="ignore")
+        tail = TAIL_BYTES
+        while True:
+            with transcript_path.open("rb") as f:
+                f.seek(max(0, size - tail))
+                chunk = f.read().decode("utf-8", errors="ignore")
+            for line in reversed(chunk.split("\n")):
+                if "PLANNER_RESPONSE" not in line:
+                    continue
+                try:
+                    ev = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if ev.get("type") == "PLANNER_RESPONSE":
+                    return int(ev.get("input_tokens") or 0) + int(ev.get("cache_read_tokens") or 0)
+            # One large tool output or response can fill the tail: widen it, up to a cap
+            if tail >= size or tail >= MAX_TAIL_BYTES:
+                return 0
+            tail *= 8
     except OSError:
         return 0
-    for line in reversed(chunk.splitlines()):
-        if "PLANNER_RESPONSE" not in line:
-            continue
-        try:
-            ev = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if ev.get("type") == "PLANNER_RESPONSE":
-            return int(ev.get("input_tokens") or 0) + int(ev.get("cache_read_tokens") or 0)
-    return 0
+
+
+def _threshold() -> int:
+    try:
+        return int(os.environ.get("TF_BINGO_TOKENS") or DEFAULT_THRESHOLD)
+    except ValueError:
+        return DEFAULT_THRESHOLD
 
 
 def _read_state(state_path: Path) -> dict[str, int]:
@@ -90,7 +102,7 @@ def handle(payload: dict[str, object]) -> dict[str, object]:
     if not isinstance(tr_raw, str) or not tr_raw.strip():
         return {}
 
-    threshold = int(os.environ.get("TF_BINGO_TOKENS", str(DEFAULT_THRESHOLD)) or DEFAULT_THRESHOLD)
+    threshold = _threshold()
     ctx_tok = _latest_context_tokens(Path(tr_raw))
     if ctx_tok < threshold:
         return {}
@@ -133,6 +145,10 @@ def _selftest() -> int:
         assert handle(req) == {}
         # Non-zero invocationNum fast-exits {}
         assert handle({**req, "invocationNum": 1}) == {}
+        # Usage event buried under a tool output larger than the initial tail is still found
+        with tr.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"type": "TOOL_RESULT", "content": "z" * (TAIL_BYTES * 2)}) + "\n")
+        assert handle({**req, "conversationId": "cid-long-tail"}) != {}
         os.environ["TF_HOOKS"] = "off"
         try:
             assert handle({**req, "conversationId": "cid-off"}) == {}

@@ -17,7 +17,7 @@
 - **3 Zero-LLM Lifecycle Hooks (`hooks.json`, `< 12 ms`, Toggleable ON/OFF):**
   - `ipb-map` (`SessionStart`, `7.5 ms`) — Smart-gated `WARNO`/`IPB` terrain snapshot (`>= 4` files, `>= 15 KB`, or `graphify-out`/`findings_ledger.md`) with exact `SCOPE` byte size so Spawn Gate never false-spawns on tiny folders.
   - `bingo-watchdog` (`PreInvocation`, `11.8 ms`) — Debounced deterministic context monitor firing at `>= 120k` tokens to flush `findings_ledger.md` before context rot.
-  - `roe-gate` (`PreToolUse`, `0.03 ms`) — Deterministic `decision: "ask"` safety gate on irreversible `run_command` actions (`git commit/push/config`, `gh repo create`, hardware flash, recursive force-delete).
+  - `roe-gate` (`PreToolUse`, `0.03 ms`) — Deterministic `decision: "force_ask"` safety gate on irreversible `run_command` actions (`git commit/push/config`, `gh repo create`, hardware flash, recursive force-delete).
 - **Portable Cross-Platform Test Suite v2 (`benchmarks/`):** 12 deterministic tasks (including dynamically generated `.xlsx`/`.docx`/`%PDF-1.4` office fixtures, WCAG/parametric design, `~42 KB` heavy SLR corpus, and `~30 KB` 3-subsystem Python refactor), 4 pluggable CLI runners (`agy`, `claude`, `codex`, `opencode`), `--runs N` / `--rotate` / `--rescore` statistical tooling, `brief` control arm, and multi-provider Promptfoo grids (`claude`, `openai`, `ollama`, `multi`).
 - **ACP-125 / ATP 1-02.1 Radio, Link 16 Delta & `CCIR`:** Leads with `BLUF:` (`<= 8` lines / `<= 800c`, `1,200c` hard cap), emits delta-only `FRAGO` pivots and `APP-11`/`USMTF` role-typed return contracts, interrupts HQ only on `CCIR` (`PIR`/`FFIR`), and switches automatically to clean Break-Glass prose for deliverables, questions, security warnings, and ROE gates.
 - **9 On-Demand Domain Packs (`0` Base Token Overhead):** Loaded strictly on match from [`skills/spec-ops/references/domains/`](./skills/spec-ops/references/domains/): `finance-accounting`, `science-research`, `business-strategy`, `long-horizon-ops`, `slr-academic`, `engineering-physics`, `mech-cad`, `fea-cfd`, and `hw-fpga`.
@@ -89,9 +89,10 @@ agy plugin list
 
 ```powershell
 # Inspect or toggle bundled lifecycle hooks (all or per-hook)
-python -B scripts/toggle_hooks.py status
-python -B scripts/toggle_hooks.py off --only ipb-map
-python -B scripts/toggle_hooks.py on
+# --installed targets the copy agy loads; without it only this checkout changes
+python -B scripts/toggle_hooks.py status --installed
+python -B scripts/toggle_hooks.py off --only ipb-map --installed
+python -B scripts/toggle_hooks.py on --installed
 # Or disable all hooks for a single shell session via environment variable:
 $env:TF_HOOKS="off"
 ```

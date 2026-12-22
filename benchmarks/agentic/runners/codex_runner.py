@@ -80,7 +80,7 @@ class CodexRunner(BaseRunner):
             rules = (REPO_ROOT / "rules" / "AGENTS.md").read_text(encoding="utf-8")
             skill = (REPO_ROOT / "skills" / "spec-ops" / "SKILL.md").read_text(encoding="utf-8")
             prompt = f"{rules}\n\n{skill}\n\nUSER TASK:\n{raw_prompt}"
-        cmd = ["codex", "exec", "--json", "--full-auto", "--skip-git-repo-check"]
+        cmd = ["codex", "exec", "--json", "--sandbox", "workspace-write", "--skip-git-repo-check"]
         if model:
             cmd.extend(["-m", model])
         cmd.append(prompt)
