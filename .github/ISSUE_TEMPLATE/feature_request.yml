@@ -1,0 +1,42 @@
+name: Feature Request
+description: Propose a new capability, domain pack, CLI runner, or benchmark task
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Feature Area
+      options:
+        - Doctrine / Battle Drills / Comms
+        - Agents / Domain Pack
+        - Lifecycle Hooks
+        - Benchmark Tasks / Cross-Platform Runners
+        - Packaging / Cross-Harness Support
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What workflow gap, failure mode, or inefficiency does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Concrete design sketch, including expected files and behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: budget
+    attributes:
+      label: Token / Byte Budget & Safety Impact
+      description: Does this keep `rules/AGENTS.md <= 1,650 B` and `SKILL.md <= 3,500 B`, and preserve `0` base-token overhead for on-demand packs?
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: Contribution
+      options:
+        - label: I am interested in opening a Pull Request for this feature.

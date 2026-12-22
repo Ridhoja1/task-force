@@ -134,14 +134,19 @@ try { npx -y promptfoo@latest eval -c benchmarks/promptfoo/promptfooconfig.yaml 
 ```text
 task-force/
 ├── .antigravity-plugin/marketplace.json   # Marketplace catalog metadata
+├── .github/                               # Cross-platform CI, Issue Forms & PR template
 ├── plugin.json                            # Plugin manifest (v0.3.3)
 ├── hooks.json                             # Toggleable lifecycle hooks manifest
 ├── hooks/                                 # Zero-LLM stdlib hooks (< 12 ms each)
 │   ├── ipb_map.py                         # SessionStart smart-gated IPB terrain map
 │   ├── bingo_watchdog.py                  # PreInvocation debounced BINGO monitor
-│   └── roe_gate.py                        # PreToolUse deterministic ROE gate
+│   └── roe_gate.py                        # PreToolUse deterministic fail-closed ROE gate
 ├── rules/AGENTS.md                        # Compact static C2 standing orders (1,643 B)
 ├── agents/                                # 10 specialist definitions (alpha.md .. juliet.md)
+├── CODE_OF_CONDUCT.md                     # Contributor Covenant v2.1
+├── CONTRIBUTING.md                        # Contribution workflow, invariants & verification gates
+├── CONTRIBUTORS.md                        # Maintainers & external audit credits
+├── SECURITY.md                            # Security policy, threat model & private reporting
 ├── HANDOFF_FOR_AI_AGENTS.md               # Cross-platform AI agent development & verification guide
 ├── docs/
 │   ├── VERSION_HISTORY.md                 # Architectural lineage & release log (v0.1 .. v0.3.3)
@@ -172,7 +177,7 @@ task-force/
 - **[Ridho Prastyojati (`@Ridhoja1`)](https://github.com/Ridhoja1)** — Creator & Maintainer (`v0.2.0`–`v0.3.3`)
 - **[Tsaqif (`@karbonite03`)](https://github.com/karbonite03)** — External Security & Benchmark Audit, `v0.3.3` Hardening ([PR #1](https://github.com/Ridhoja1/task-force/pull/1))
 
-See [CONTRIBUTORS.md](./CONTRIBUTORS.md) for details.
+See [CONTRIBUTORS.md](./CONTRIBUTORS.md), [CONTRIBUTING.md](./CONTRIBUTING.md), [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md), and [SECURITY.md](./SECURITY.md).
 
 ## License
 

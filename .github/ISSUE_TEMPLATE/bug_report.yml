@@ -1,0 +1,54 @@
+name: Bug Report
+description: Report a defect in hooks, doctrine, agents, scripts, or benchmark harnesses
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug! For security vulnerabilities (such as `roe-gate` bypasses or secret leaks), please use **Private Vulnerability Reporting** under the Security tab instead of opening a public issue.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      options:
+        - hooks/roe_gate.py
+        - hooks/ipb_map.py
+        - hooks/bingo_watchdog.py
+        - hooks.json / scripts/toggle_hooks.py
+        - skills/spec-ops (SKILL.md / references / scripts)
+        - agents (alpha..juliet) / rules/AGENTS.md
+        - benchmarks (run_ab / tasks / runners / promptfoo)
+        - scripts/validate_package.py / CI
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Concise description of the defect and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps
+      description: Exact command, input JSON payload, or task invocation to reproduce.
+      placeholder: |
+        1. Run `...`
+        2. Observe `...`
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: OS, shell, Antigravity CLI (`agy`) version, Python version, and plugin version/commit.
+      placeholder: "Windows 11 (PowerShell 5.1) / Ubuntu 24.04 · agy 1.6.1 · Python 3.13 · task-force v0.3.3"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Output / Logs
+      render: text
