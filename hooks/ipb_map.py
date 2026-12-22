@@ -31,8 +31,14 @@ SKIP_DIRS = {
     ".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build",
     "out", "target", ".next", "coverage", ".pytest_cache", "results",
 }
-CODE_EXTS = {".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".go", ".rs"}
-DATA_EXTS = {".md", ".csv", ".json", ".yaml", ".yml", ".toml", ".sql"}
+CODE_EXTS = {
+    ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".go", ".rs", ".java", ".cs",
+    ".c", ".h", ".cpp", ".hpp", ".ino", ".v", ".sv", ".vhd", ".vhdl", ".m",
+}
+DATA_EXTS = {
+    ".md", ".csv", ".json", ".yaml", ".yml", ".toml", ".sql",
+    ".xlsx", ".docx", ".pptx", ".pdf", ".tex", ".bib", ".step", ".stp", ".dxf",
+}
 SYM_PATTERNS = {
     ".py": re.compile(r"^(?:async\s+)?(?:def|class)\s+([A-Za-z]\w*)", re.M),
     ".js": re.compile(r"^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\*?|class|const)\s+([A-Za-z_$][\w$]*)", re.M),
@@ -88,6 +94,7 @@ def build_ipb_map(root: Path) -> str:
     scanned = 0
     matched_files = 0
     total_bytes = 0
+    truncated = False
     stack: list[tuple[Path, int]] = [(root, 0)]
     while stack and scanned < MAX_FILES:
         cur, depth = stack.pop()
@@ -104,6 +111,7 @@ def build_ipb_map(root: Path) -> str:
             elif ent.is_file(follow_symlinks=False):
                 scanned += 1
                 if scanned > MAX_FILES:
+                    truncated = True
                     break
                 p = Path(ent.path)
                 ext = p.suffix.lower()
@@ -116,16 +124,20 @@ def build_ipb_map(root: Path) -> str:
                     pass
                 rel_dir = "." if cur == root else cur.relative_to(root).as_posix()
                 syms = _extract_symbols(p) if ext in CODE_EXTS else []
-                token = f"{ent.name}({','.join(syms)})" if syms else ent.name
+                # File names are untrusted: keep them to one short line in the injected system message
+                name = re.sub(r"[^\w.@+\- ]", "?", ent.name)[:60]
+                token = f"{name}({','.join(syms)})" if syms else name
                 by_dir.setdefault(rel_dir, []).append(token)
 
+    truncated = truncated or bool(stack)
     should_inject = bool(flags) or matched_files >= MIN_FILES or total_bytes >= MIN_BYTES
     if not should_inject or (not by_dir and not flags):
         return ""
 
     size_kb = round(total_bytes / 1024.0, 1)
     size_hint = "small -> HQ direct (0 subagents)" if total_bytes < MIN_BYTES else "substantial -> parallel eligible"
-    header = f"IPB TERRAIN MAP (0-LLM SessionStart | SCOPE: {matched_files} files, {size_kb} KB, {size_hint}):"
+    more = "+" if truncated else ""
+    header = f"IPB TERRAIN MAP (0-LLM SessionStart | SCOPE: {matched_files}{more} files, {size_kb}{more} KB, {size_hint}):"
     lines = [header]
     if flags:
         lines.append("FLAGS: " + " | ".join(flags))
@@ -177,6 +189,13 @@ def _selftest() -> int:
         out6 = handle({"cwd": str(ws)})
         msg6 = out6["injectSteps"][0]["systemMessage"]["systemMessage"]
         assert "6 files" in msg6 and "HQ direct (0 subagents)" in msg6
+
+    # 2b. Hardware workspace is mapped, and a capped scan is reported as a lower bound
+    with tempfile.TemporaryDirectory(prefix="tf_ipb_hw_") as tmp:
+        ws = Path(tmp)
+        for i in range(MAX_FILES + 1):
+            (ws / f"core_{i}.v").write_text("module m; endmodule\n", encoding="utf-8")
+        assert f"SCOPE: {MAX_FILES}+ files" in handle({"cwd": str(ws)})["injectSteps"][0]["systemMessage"]["systemMessage"]
 
     # 3. Nested + flagged workspace -> injected with symbols + ledger flag + toggle OFF ok
     with tempfile.TemporaryDirectory(prefix="tf_ipb_nested_") as tmp:

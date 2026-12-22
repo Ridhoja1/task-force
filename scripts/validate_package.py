@@ -55,12 +55,18 @@ EXPECTED_BENCH = (
     "benchmarks/promptfoo/tests_v032.yaml",
     "benchmarks/promptfoo/arms/brief.js",
 )
-FORBIDDEN_EXTENSIONS = {".exe", ".dll", ".msi", ".bat", ".cmd", ".pyc", ".pyo"}
+FORBIDDEN_EXTENSIONS = {".exe", ".dll", ".msi", ".bat", ".cmd", ".pyc", ".pyo", ".xlsx", ".docx", ".pdf"}
+SCANNED_EXTENSIONS = {".md", ".json", ".py", ".js", ".svg", ".txt", ".yml", ".yaml", ".toml", ".sh", ".ps1", ".example"}
 FORBIDDEN_PATTERNS = (
-    (rf"(?i)[A-Z]:[\\/]+Users[\\/]+{re.escape(Path.home().name)}\b", "hardcoded local user profile path"),
+    # Any user name, not only the one running this check, except the alice/bob sanitizer fixtures
+    (r"(?i)\b[A-Z]:[\\/]+Users[\\/]+(?!alice\b|bob\b|<)[\w.-]+", "hardcoded local user profile path"),
+    (r"(?<![\w.])/(?:home|Users)/(?!<)[\w.-]+/", "hardcoded local home path"),
     (r"\bntn_[A-Za-z0-9]{10,}\b", "possible Notion token"),
     (r"\bghp_[A-Za-z0-9]{20,}\b", "possible GitHub PAT"),
-    (r"\bsk-[A-Za-z0-9]{20,}\b", "possible OpenAI API key"),
+    (r"\bgithub_pat_[A-Za-z0-9_]{20,}", "possible GitHub fine-grained PAT"),
+    (r"\bsk-(?!live-FAKE-DEMO-KEY)[A-Za-z0-9_-]{20,}", "possible OpenAI/Anthropic API key"),
+    (r"\bAIza[A-Za-z0-9_-]{30,}", "possible Google API key"),
+    (r"\bAKIA[A-Z0-9]{16}\b", "possible AWS access key"),
 )
 
 
@@ -164,11 +170,20 @@ def main() -> int:
                 errors.append("hooks.json must be a JSON object")
             else:
                 hook_count = len(hdata)
+                hooks_text = json.dumps(hdata)
+                for hk in EXPECTED_HOOKS:
+                    if hk not in hooks_text:
+                        errors.append(f"hooks.json does not reference {hk}")
         except json.JSONDecodeError as exc:
             errors.append(f"Invalid hooks.json: {exc}")
     for hk in EXPECTED_HOOKS:
         if not (ROOT / hk).is_file():
             errors.append(f"Missing hook script: {hk}")
+            continue
+        try:
+            compile((ROOT / hk).read_text(encoding="utf-8"), hk, "exec")
+        except SyntaxError as exc:
+            errors.append(f"{hk} has a syntax error: {exc}")
     for bf in EXPECTED_BENCH:
         if not (ROOT / bf).is_file():
             errors.append(f"Missing benchmark file: {bf}")
@@ -188,7 +203,7 @@ def main() -> int:
             continue
         if path.name == "validate_package.py":
             continue
-        if path.suffix.lower() in {".md", ".json", ".py", ".svg", ".txt", ".yml", ".yaml"}:
+        if path.suffix.lower() in SCANNED_EXTENSIONS or path.name.startswith(".env"):
             content = path.read_text(encoding="utf-8", errors="ignore")
             for pattern, label in FORBIDDEN_PATTERNS:
                 if re.search(pattern, content):

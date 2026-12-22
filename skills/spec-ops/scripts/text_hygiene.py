@@ -38,7 +38,7 @@ def purge_watermarks(text: str) -> tuple[str, int]:
         if count:
             removed += count
             text = text.replace(ch, "")
-    text = re.sub(r"[\r\n]{3,}", "\n\n", text)
+    text = re.sub(r"(\r?\n)(?:\r?\n){2,}", r"\1\1", text)
     return text, removed
 
 
@@ -125,7 +125,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: file not found: {path}", file=sys.stderr)
         return 1
 
-    raw = path.read_text(encoding="utf-8", errors="replace")
+    # Decode strictly and keep line endings: a lossy read would be written back over the user's file
+    try:
+        raw = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError as exc:
+        print(f"Error: {path} is not valid UTF-8 ({exc.reason} at byte {exc.start}); convert it first. File unchanged.", file=sys.stderr)
+        return 1
 
     if args.command == "purge":
         cleaned, count = purge_watermarks(raw)
@@ -133,9 +138,10 @@ def main(argv: list[str] | None = None) -> int:
             out_path = Path(args.output)
         else:
             bak_path = path.with_suffix(path.suffix + ".bak")
-            bak_path.write_text(raw, encoding="utf-8")
+            if not bak_path.exists():  # keep the first backup: it is the true original
+                bak_path.write_bytes(raw.encode("utf-8"))
             out_path = path
-        out_path.write_text(cleaned, encoding="utf-8")
+        out_path.write_bytes(cleaned.encode("utf-8"))
         print(f"PURGE OK: removed={count} output={out_path}")
         return 0
 

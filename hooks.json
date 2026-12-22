@@ -4,7 +4,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "python -B hooks/ipb_map.py",
+        "command": "python -B hooks/ipb_map.py || python3 -B hooks/ipb_map.py",
         "timeout": 5
       }
     ]
@@ -14,7 +14,7 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "python -B hooks/bingo_watchdog.py",
+        "command": "python -B hooks/bingo_watchdog.py || python3 -B hooks/bingo_watchdog.py",
         "timeout": 5
       }
     ]
@@ -23,11 +23,11 @@
     "enabled": true,
     "PreToolUse": [
       {
-        "matcher": "run_command",
+        "matcher": "run_command|manage_task",
         "hooks": [
           {
             "type": "command",
-            "command": "python -B hooks/roe_gate.py",
+            "command": "python -B hooks/roe_gate.py || python3 -B hooks/roe_gate.py",
             "timeout": 5
           }
         ]
