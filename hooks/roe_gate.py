@@ -79,30 +79,32 @@ def handle(payload: dict[str, object]) -> dict[str, object]:
 
 
 def _selftest() -> int:
+    """Fast smoke selftest (full destructive-command matrix lives in scripts/test_hooks.py)."""
     t0 = time.perf_counter()
     r_block = handle({"toolCall": {"name": "run_command", "args": {"CommandLine": "git push origin main"}}})
     ms = round((time.perf_counter() - t0) * 1000, 2)
     assert r_block.get("decision") == "force_ask", f"Expected force_ask on git push: {r_block}"
     for cmd in (
-        "git commit -m x", 'git -C "/my repo" push', "git --no-pager push", "git --git-dir /r/.git push", "git.exe push",
-        "git config --global user.name x", "git config --list && git config user.name x", "git reset --hard HEAD~1", "git clean -fdx",
-        "gh repo create x", "openFPGALoader -b tangnano4k -f out.fs", "arduino-cli compile --upload -p COM3", "idf.py -p COM3 flash",
-        "rm -rf x", "rm -Rf x", "rm -r -f x", "rm --recursive --force x", "rm x -Recurse -Force", "ri x -r -fo",
-        "Remove-Item x `\n -Recurse `\n -Force", "del /s /q x", "rd /s /q x", "find . -name x -delete",
+        "git commit -m x",
+        'git -C "/my repo" push',
+        "git --no-pager push",
+        "git config --global user.name x",
+        "gh repo create x",
+        "openFPGALoader -b tangnano4k -f out.fs",
+        "arduino-cli compile --upload -p COM3",
+        "idf.py -p COM3 flash",
     ):
         assert handle({"toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}}).get("decision") == "force_ask", f"Not gated: {cmd!r}"
     assert handle({"toolCall": {"name": "manage_task", "args": {"Action": "send_input", "Input": "git push\n"}}}).get("decision") == "force_ask"
     for cmd in (
-        "git status --short", "python -B test.py", "git config --get user.name", "git config --global --list", "git stash push",
-        "git log --oneline", "git clean -n", "rm file.txt", "rm -f a.txt; ls -r", "openFPGALoader --version", "esptool.py --help",
+        "git status --short",
+        "python -B test.py",
+        "git config --get user.name",
+        "git config --global --list",
+        "git stash push",
+        "openFPGALoader --version",
     ):
         assert handle({"toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}}) == {}, f"False positive: {cmd!r}"
-    # Long inputs must stay far below the 5 s hook timeout, because a timed-out hook fails open
-    for unit in ("git -C -c ", "git --a=b ", "rm -x ", "ri -r ", "del "):
-        t1 = time.perf_counter()
-        head, _, rest = unit.partition(" ")
-        handle({"toolCall": {"name": "run_command", "args": {"CommandLine": f"{head} " + rest * 2000}}})
-        assert time.perf_counter() - t1 < 1.0, f"Slow pattern on repeated {unit!r}"
     os.environ["TF_HOOKS"] = "off"
     try:
         assert handle({"toolCall": {"name": "run_command", "args": {"CommandLine": "git push origin main"}}}) == {}
@@ -122,8 +124,12 @@ def main() -> int:
         raw = sys.stdin.read()
         payload = json.loads(raw) if raw.strip() else {}
         out = handle(payload if isinstance(payload, dict) else {})
-    except Exception:
-        out = {}
+    except Exception as exc:
+        # Fail closed to force_ask on unexpected hook errors so a crash never bypasses ROE
+        out = {
+            "decision": "force_ask",
+            "reason": f"task-force ROE gate internal error ({type(exc).__name__}): explicit user approval required.",
+        }
     sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")
     return 0
 

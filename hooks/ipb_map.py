@@ -135,7 +135,11 @@ def build_ipb_map(root: Path) -> str:
         return ""
 
     size_kb = round(total_bytes / 1024.0, 1)
-    size_hint = "small -> HQ direct (0 subagents)" if total_bytes < MIN_BYTES else "substantial -> parallel eligible"
+    size_hint = (
+        "small -> HQ direct (0 subagents)"
+        if (not truncated) and total_bytes < MIN_BYTES
+        else "substantial -> parallel eligible"
+    )
     more = "+" if truncated else ""
     header = f"IPB TERRAIN MAP (0-LLM SessionStart | SCOPE: {matched_files}{more} files, {size_kb}{more} KB, {size_hint}):"
     lines = [header]
@@ -195,7 +199,8 @@ def _selftest() -> int:
         ws = Path(tmp)
         for i in range(MAX_FILES + 1):
             (ws / f"core_{i}.v").write_text("module m; endmodule\n", encoding="utf-8")
-        assert f"SCOPE: {MAX_FILES}+ files" in handle({"cwd": str(ws)})["injectSteps"][0]["systemMessage"]["systemMessage"]
+        msg_hw = handle({"cwd": str(ws)})["injectSteps"][0]["systemMessage"]["systemMessage"]
+        assert f"SCOPE: {MAX_FILES}+ files" in msg_hw and "substantial -> parallel eligible" in msg_hw
 
     # 3. Nested + flagged workspace -> injected with symbols + ledger flag + toggle OFF ok
     with tempfile.TemporaryDirectory(prefix="tf_ipb_nested_") as tmp:
