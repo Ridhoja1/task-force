@@ -18,6 +18,7 @@ import datetime as dt
 import json
 import shutil
 import statistics
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -28,9 +29,12 @@ sys.path.insert(0, str(AGENTIC_DIR))
 sys.path.insert(0, str(AGENTIC_DIR.parent))
 
 from archive_cleanup import default_archive_tag
-from runners import RUNNERS, get_runner, selftest_runners
+from runners import RUNNERS, RunnerResult, get_runner, selftest_runners
 from runners.agy_runner import AgyRunner, collect_recursive_transcript_usage, set_hooks_state, set_plugin_state
 from tasks import TASKS, TIER_PRESETS, selftest as run_tasks_selftest
+
+
+VALID_ARMS = ("baseline", "brief", "spec-ops", "spec-ops-nohooks", "spec-ops-off", "spec-ops-hooks", "spec-ops-on")
 
 
 def run_single_cell(
@@ -60,17 +64,22 @@ def run_single_cell(
 
     try:
         task.setup(ws)
-        res = runner.run(
-            ws,
-            task.prompt,
-            arm,
-            model,
-            timeout_s,
-            task_id=task_id,
-            archive_tag=archive_tag,
-            keep_sessions=keep_sessions,
-        )
+        try:
+            res = runner.run(
+                ws,
+                task.prompt,
+                arm,
+                model,
+                timeout_s,
+                task_id=task_id,
+                archive_tag=archive_tag,
+                keep_sessions=keep_sessions,
+            )
+        except subprocess.TimeoutExpired as exc:  # record the cell; do not lose the rest of the run
+            res = RunnerResult(runner=runner_name, status="TIMEOUT", exit_code=124, response="", duration_s=round(float(exc.timeout), 2))
         verdict = task.verify(ws, res.response)
+        if res.status != "SUCCESS":  # an untouched workspace can still satisfy a check
+            verdict = {**verdict, "correct": False, "detail": f"runner status={res.status}; {verdict.get('detail', '')}".rstrip("; ")}
 
         if keep_ws_root is not None:
             (ws / "_bench_meta.json").write_text(
@@ -268,6 +277,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Unknown task: {tid}. Valid: {', '.join(TASKS)}", file=sys.stderr)
             return 2
 
+    bad_arms = [a for a in arms if a not in VALID_ARMS]
+    if bad_arms or not arms:
+        print(f"Unknown arm(s): {', '.join(bad_arms) or '(none)'}. Valid: {', '.join(VALID_ARMS)}", file=sys.stderr)
+        return 2
+    if shutil.which(args.runner) is None:
+        print(f"Runner CLI not found on PATH: {args.runner}", file=sys.stderr)
+        return 2
+
     runner = get_runner(args.runner)
     isolate = (not args.no_isolate_baseline) and any(a in {"baseline", "brief"} for a in arms)
     toggles_hooks = any(a in {"spec-ops-nohooks", "spec-ops-off"} for a in arms)
@@ -316,6 +333,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"\nSaved report:\n  {md_path}\n  {json_path}")
     if args.runner == "agy":
         print(f"Archived history:\n  benchmarks/history/{args.archive_tag}.md")
+    failed = sum(1 for r in rows if r["status"] != "SUCCESS")
+    if failed:
+        print(f"WARNING: {failed}/{len(rows)} cell(s) did not complete; do not publish these numbers.", file=sys.stderr)
+        return 1
     return 0
 
 

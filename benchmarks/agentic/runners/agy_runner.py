@@ -168,6 +168,7 @@ def collect_recursive_transcript_usage(root_conv_id: str) -> dict[str, object]:
 
 class AgyRunner(BaseRunner):
     name = "agy"
+    _saved_hooks: str | None = None  # the user's own hooks.json, restored after the run
 
     def prepare_arm(self, arm: str, *, isolate_baseline: bool, toggle_hooks: bool) -> None:
         is_unskilled = arm in {"baseline", "brief"}
@@ -175,14 +176,17 @@ class AgyRunner(BaseRunner):
             set_plugin_state("task-force", enable=(not is_unskilled))
             print(f"[ISOLATION] task-force={'disabled' if is_unskilled else 'enabled'} for arm={arm}", flush=True)
         if toggle_hooks and not is_unskilled:
+            if self._saved_hooks is None and INSTALLED_HOOKS_JSON.is_file():
+                self._saved_hooks = INSTALLED_HOOKS_JSON.read_text(encoding="utf-8")
             hk_on = arm not in {"spec-ops-nohooks", "spec-ops-off"}
             set_hooks_state(enable=hk_on)
             print(f"[HOOKS] hooks.json={'ON' if hk_on else 'OFF'} for arm={arm}", flush=True)
 
     def restore_environment(self, *, isolate_baseline: bool, toggle_hooks: bool) -> None:
-        if toggle_hooks:
-            set_hooks_state(enable=True)
-            print("[HOOKS] Restored hooks.json=ON.", flush=True)
+        if toggle_hooks and self._saved_hooks is not None:
+            INSTALLED_HOOKS_JSON.write_text(self._saved_hooks, encoding="utf-8")
+            self._saved_hooks = None
+            print("[HOOKS] Restored hooks.json to its pre-run state.", flush=True)
         if isolate_baseline:
             set_plugin_state("task-force", enable=True)
             print("[ISOLATION] Restored task-force=enabled.", flush=True)
