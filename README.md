@@ -144,7 +144,7 @@ task-force/
 ├── agents/                                # 10 specialist definitions (alpha.md .. juliet.md)
 ├── HANDOFF_FOR_AI_AGENTS.md               # Cross-platform AI agent development & verification guide
 ├── docs/
-│   ├── VERSION_HISTORY.md                 # Architectural lineage & release log (v0.1 .. v0.3.2)
+│   ├── VERSION_HISTORY.md                 # Architectural lineage & release log (v0.1 .. v0.3.3)
 │   └── RESEARCH_v0.3.2_C2_EFFICIENCY.md   # Token-efficiency & military C2 research reference
 ├── skills/spec-ops/
 │   ├── SKILL.md                           # OODA Battle Drills, Spawn Gate, Model PACE, ROE (3,496 B)
@@ -166,6 +166,13 @@ task-force/
 - **`v0.3.1` (2026-12-19):** Expanded roster from 8 → 10 units (`+india` J8 Finance/Quant, `+juliet` J2/J3 Synthesis & `BINGO` Steward), generalized `alpha`–`hotel`, added 4 non-engineering/long-horizon domain packs, set default `gemini-4-neon-high` / `gemini-helium-xhigh` Model PACE, and expanded benchmarks to 8 agentic tasks + 10 Promptfoo cases + Tier 3 `run_marathon.py`.
 - **`v0.3.0` (2026-12-08):** Enforced strict Subagent Spawn Gate, compressed ACP-125 radio lexicon (`-59.5%`), isolated baseline benchmarking, and achieved `100%` (`6/6`) Promptfoo pass rate.
 - **`v0.2.0` (2026-12-08):** Initial `task-force:spec-ops` F3EAD + ACP-125 C2 release with 8 units (`alpha`–`hotel`) and 5 engineering domain packs.
+
+## Contributors
+
+- **[Ridho Prastyojati (`@Ridhoja1`)](https://github.com/Ridhoja1)** — Creator & Maintainer (`v0.2.0`–`v0.3.3`)
+- **[Tsaqif (`@karbonite03`)](https://github.com/karbonite03)** — External Security & Benchmark Audit, `v0.3.3` Hardening ([PR #1](https://github.com/Ridhoja1/task-force/pull/1))
+
+See [CONTRIBUTORS.md](./CONTRIBUTORS.md) for details.
 
 ## License
 
