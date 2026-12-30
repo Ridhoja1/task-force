@@ -1,0 +1,47 @@
+{
+  "arms": {
+    "spec-ops (strict radio)": {
+      "pass": 16,
+      "total": 16,
+      "chars": 9935,
+      "comp_tok": 12525,
+      "think_tok": 9457,
+      "lat_ms": 368695,
+      "prompt_tok": 131101,
+      "cached_tok": 491757
+    },
+    "spec-ops (core)": {
+      "pass": 16,
+      "total": 16,
+      "chars": 11068,
+      "comp_tok": 14388,
+      "think_tok": 11081,
+      "lat_ms": 370866,
+      "prompt_tok": 149239,
+      "cached_tok": 459466
+    },
+    "baseline (no skill)": {
+      "pass": 14,
+      "total": 16,
+      "chars": 20021,
+      "comp_tok": 29361,
+      "think_tok": 21418,
+      "lat_ms": 583974,
+      "prompt_tok": 99792,
+      "cached_tok": 1351556
+    }
+  },
+  "fails": [
+    [
+      "baseline (no skill)",
+      "radio_budget",
+      "Exceeded radio budget (4330 chars > 1800)"
+    ],
+    [
+      "baseline (no skill)",
+      "auftragstaktik_bounds",
+      "Auftragstaktik check failed (bounds=true, tot=false, ccir=true, chars=2031)"
+    ]
+  ],
+  "total_cases": 48
+}

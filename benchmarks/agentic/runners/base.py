@@ -27,6 +27,7 @@ class RunnerResult:
     turn_latency_p95_s: float = 0.0
     tool_calls: int = 0
     reread_waste: int = 0
+    retry_streaks: int = 0
     subagents_spawned: int = 0
     conversation_id: str = ""
     models_used: list[str] = field(default_factory=list)
@@ -59,7 +60,7 @@ class BaseRunner:
         timeout_s: int,
         *,
         task_id: str = "",
-        archive_tag: str = "v0.3.2",
+        archive_tag: str = "v0.3.4",
         keep_sessions: bool = False,
     ) -> RunnerResult:
         raise NotImplementedError

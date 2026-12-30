@@ -12,6 +12,7 @@ and auto-deleted from `agy` CLI history to keep CLI sessions clutter-free.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -63,11 +64,16 @@ def call_api(prompt: str, options: dict[str, Any], context: dict[str, Any]) -> d
         cmd.extend(["--model", str(model)])
     cmd.append(f"--print={prompt}")
 
+    run_env = os.environ.copy()
+    run_env["AGY_FAST_SWARM_RULES"] = "0"
+    run_env["AGY_FAST_AUTO_UPDATE"] = "off"
+
     with tempfile.TemporaryDirectory(prefix="pf_agy_", ignore_cleanup_errors=True) as tmp:
         try:
             proc = subprocess.run(
                 cmd,
                 cwd=tmp,
+                env=run_env,
                 capture_output=True,
                 text=True,
                 timeout=timeout_s + 20,

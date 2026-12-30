@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "task-force",
   "displayName": "Task Force (Spec-Ops C2)",
-  "version": "0.3.3",
-  "description": "General-purpose NATO phonetic C2 multi-agent plugin (Alpha through Juliet) executing Tier-1 Special Operations (spec-ops) doctrine: OODA Battle Drills, F3EAD, ACP-125/ATP 1-02.1 Radio Discipline, Link 16 delta/CCIR handoffs, Neon/Helium Model PACE, toggleable zero-LLM lifecycle hooks (IPB/BINGO/ROE), and on-demand domain packs.",
+  "version": "0.3.4",
+  "description": "General-purpose NATO phonetic C2 multi-agent plugin (Alpha through Juliet) executing Tier-1 Special Operations (spec-ops) doctrine: CoD/SoT low-latency thinking, OODA Battle Drills, Auftragstaktik BOUNDS, Recon-Pull, Link 16 delta/CCIR, JOKER->BINGO & WINCHESTER watchdogs, EMCON/BRAA, Neon/Helium PACE, and on-demand domain packs.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Invoke /task-force:spec-ops: run Alpha + Bravo + Juliet in parallel for multi-source research, then gate with Hotel",
@@ -19,6 +19,7 @@
     "spec-ops",
     "nato-c2",
     "radio-discipline",
+    "low-latency",
     "f3ead",
     "long-horizon",
     "subagents"

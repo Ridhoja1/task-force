@@ -1,10 +1,10 @@
-# Version History & Architectural Lineage (`v0.1` → `v0.3.3`)
+# Version History & Architectural Lineage (`v0.1` → `v0.3.4`)
 
 Complete record of architectural changes, empirical benchmark findings, bug fixes, and lessons learned across every iteration of **`task-force:spec-ops`**.
 
 ---
 
-## Summary Matrix (`v0.1` → `v0.3.3`)
+## Summary Matrix (`v0.1` → `v0.3.4`)
 
 | Version | Date | Key Milestone | Core Footprint (`AGENTS` / `SKILL`) | Roster / Hooks / Packs | Headline Empirical Result |
 | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -13,7 +13,8 @@ Complete record of architectural changes, empirical benchmark findings, bug fixe
 | **`v0.3.0`** *(tag)* | 2026-12-08 | Strict Spawn Gate + Compressed ACP-125 Radio + Isolated Baseline | `1,451 B` / `3,367 B` | 8 / 0 / 5 | Promptfoo `6/6` (`-67.2%` chars, `-20.5%` lat); Agentic `-10.7%` out tok, `-27.3%` time, `0` over-spawns |
 | **`v0.3.1`** *(tag)* | 2026-12-19 | 10-Unit Generalist Roster (`+india`, `+juliet`) + Neon/Helium PACE + Multi-Domain Suite | `1,873 B` / `4,158 B` | 10 / 0 / 9 | Agentic 5-task `-21.0%` out, `-35.4%` think, `-13.0%` time (Accounting `t6`: `-50.7%` out, `-46.4%` time); Promptfoo `10/10` (`-57.9%` chars) |
 | **`v0.3.2`** *(tag)* | 2026-12-22 | OODA Battle Drills + Link 16 Delta/`CCIR` + 3 Zero-LLM Hooks (Smart Gate) + Portable Test Suite v2 | `1,643 B` / `3,496 B` | 10 / 3 / 9 + 6 Drills | `hooks OFF` cut `v0.3.1` out `-32.6%`, think `-47.6%`, time `-22.9%`; Promptfoo `12/12`; Run 1 (`t9`–`t12`): `-8.5%` out, `-6.6%` time |
-| **`v0.3.3`** *(tag)* | 2026-12-22 | Post-Audit Hardening (PR #1 `@karbonite03` + PR #2 + Windows Cleanup Parity) + Cross-Platform CI | **`1,643 B` / `3,496 B`** | **10 / 3 (`force_ask`) / 9 + 6 Drills** | Full 5-task `hooks ON` beat `baseline` (`-14.1%` out, `-21.2%` time) & `hooks OFF` (`-4.8%` out, `-16.9%` time); `t9`–`t12` `4/4` PASS (`-9.7%` out, `-11.9%` time; `t9` Office `-31.8%` tok); Promptfoo `12/12` strict radio (`-19.5%` comp tok); CI PASS |
+| **`v0.3.3`** *(tag)* | 2026-12-22 | Post-Audit Hardening (PR #1 `@karbonite03` + PR #2 + Windows Cleanup Parity) + Cross-Platform CI | `1,643 B` / `3,496 B` | 10 / 3 (`force_ask`) / 9 + 6 Drills | Full 5-task `hooks ON` beat `baseline` (`-14.1%` out, `-21.2%` time) & `hooks OFF` (`-4.8%` out, `-16.9%` time); `t9`–`t12` `4/4` PASS (`-9.7%` out, `-11.9%` time; `t9` Office `-31.8%` tok); Promptfoo `12/12` strict radio (`-19.5%` comp tok); CI PASS |
+| **`v0.3.4`** *(tag)* | 2026-12-31 | Flash-to-Bang Core + Tuning Pass: `CoD`/`SoT` + Tier-0 Fast-Path + Inline Contracts, `EMCON-1`/`EMCON-VISUAL`, `Auftragstaktik`/`TOT`, Shared KV Prefix, Real-Schema Unified Watchdog, Frozen Baseline Harness, Anti-Slop Visual README & SVG Charts | **`1,642 B` / `3,418 B`** | **10 / 3 (`0/100 SAFE`) / 9 + 6 Drills** | Tuned 7-task `7/7` PASS vs frozen baseline: Out **`-55.9%`**, **Think `-72.6%`**, Time **`-36.7%`** (`t13` `-52.8%` think/`248c`, `t14` `-85.1%` think); Promptfoo **`16/16` both arms (`32/32`, `100%`)**, strict radio **`-57.1%` comp / `-55.4%` think** |
 
 ---
 
@@ -54,6 +55,16 @@ Complete record of architectural changes, empirical benchmark findings, bug fixe
 - **External Audit & PR #1 (`@karbonite03` + Claude):** Closed 14 defects across hooks (`roe_gate` `force_ask` + wider git/PowerShell/cmd/flash/`manage_task` coverage + anti-ReDoS, `python3` fallback, `8 MB` tail in `bingo_watchdog`, hardware/firmware/Office extensions & `300+` marker in `ipb_map`), helpers (`toggle_hooks --installed`, broader leak/hook checks in `validate_package`, UTF-8-safe `text_hygiene`), and benchmarks (stricter `t1`/`t11`/`code_minimal`/`roe_block` graders, timeout capture, hooks restore, Codex `--sandbox workspace-write`).
 - **PR #2 & `v0.3.3` Release Hardening:** Preserved `hooks/` SkillSpector `0/100 LOW SAFE` by moving the 27-vector destructive test matrix to `scripts/test_hooks.py`; made `roe_gate` fail closed on unexpected errors; fixed `ipb_map` truncated `size_hint`; added `.gitattributes` + LF-normalized byte budgets; added cross-platform GitHub Actions CI (`.github/workflows/ci.yml`); fixed Windows `TemporaryDirectory` cleanup locks (`ignore_cleanup_errors=True`); and verified zero performance regression across 59 live runs.
 - Report: [`benchmarks/BENCHMARK_REPORT_v0.3.3.md`](../benchmarks/BENCHMARK_REPORT_v0.3.3.md).
+
+### `v0.3.4` — Flash-to-Bang Core, Frozen Baseline Harness & Visual Release (`135` Archived Sessions in `benchmarks/history/v0.3.4.md`)
+- **Research & Latency Decomposition:** Documented 6-component agentic latency physics (`TTFT`, thinking tokens, visible output, tool round-trips, stall/retry loops, straggler tail) in [`docs/RESEARCH_v0.3.4_FLASH_TO_BANG.md`](./RESEARCH_v0.3.4_FLASH_TO_BANG.md).
+- **Doctrinal Upgrades & Tuning (`AGENTS` `1,642 B`, `SKILL` `3,418 B`):** Added `CoD-Think` (`<=5–8w/step`) + `SoT`, `SHACK-STOP`, Tier-0 Trivial Fast-Path (`<=1f/<20L`: `1–3` lines `<=250c`, zero bullets), top-4 inline micro-contracts (`PATCH`/`TIE-OUT`/`IG`/`DELTA`), `EMCON-1` & `EMCON-VISUAL`, `Auftragstaktik` (`BOUNDS`) + `TOT` straggler cut-off, 4-slot `BRAA` fault vectors, and byte-identical `## C2 Core (Shared KV Prefix)` across all 10 agents (`alpha`–`juliet`).
+- **Unified 3-Hook Architecture (0 Extra Processes, SkillSpector `0/100 LOW SAFE`):**
+  - `ipb_map.py`: auto-detects sibling `agy-fast` via relative path and switches to compact single-line scope header (`TF_IPB_MODE=auto|compact|full`).
+  - `bingo_watchdog.py`: 2-stage `JOKER` (`85k`) -> `BINGO` (`120k`), real-schema `WINCHESTER` 3-error loop breaker (`GENERIC` `Command exited with code N.` + `status: ERROR` + `ERROR_MESSAGE`), and per-idle-gap `CACHE-TTL` (`>=240s` debounce by `last_ts`).
+  - `roe_gate.py`: unchanged fail-closed `force_ask` (`0.03 ms`).
+- **Frozen Baseline Harness, Enterprise Polish & Verification:** Added `t13`–`t16` (`v034_latency`), 6-component telemetry, Promptfoo `tests_v034.yaml` (`16` cases), `benchmarks/baselines/*.json` with SHA-256 anti-stale checks, `run_ab.py --baseline-ref auto` / `--save-baseline`, `run_promptfoo.py --mode tuning` (`PYTHONDONTWRITEBYTECODE=1`, `AGY_FAST_SWARM_RULES=0`, zero `__pycache__` leaks), root `CHANGELOG.md`, `examples/` playbooks, dual-theme anti-slop SVG logo/wordmark, and `scripts/generate_charts.py` (6 dual-theme SVG charts). Tuned `spec-ops` achieved **`-72.6%` thinking tokens / `-55.9%` output tokens / `-36.7%` wall time** across 7 tasks (`7/7` Y/Y) vs frozen baseline and **`32/32` (`100%`)** Promptfoo pass (`strict radio`: **`-57.1%` comp / `-55.4%` think**).
+- Report: [`benchmarks/BENCHMARK_REPORT_v0.3.4.md`](../benchmarks/BENCHMARK_REPORT_v0.3.4.md).
 
 ---
 

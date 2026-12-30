@@ -1,0 +1,36 @@
+{
+  "arms": {
+    "spec-ops (core)": {
+      "pass": 15,
+      "total": 16,
+      "chars": 9854,
+      "comp_tok": 13287,
+      "think_tok": 10222,
+      "prompt_tok": 302164,
+      "cached_tok": 309062,
+      "lat_ms": 410994,
+      "cache_hit_pct": 50.6,
+      "lat_s": 411.0
+    },
+    "spec-ops (strict radio)": {
+      "pass": 16,
+      "total": 16,
+      "chars": 9792,
+      "comp_tok": 15608,
+      "think_tok": 12481,
+      "prompt_tok": 281399,
+      "cached_tok": 343966,
+      "lat_ms": 440670,
+      "cache_hit_pct": 55.0,
+      "lat_s": 440.7
+    }
+  },
+  "fails": [
+    [
+      "spec-ops (core)",
+      "bingo_ledger",
+      "BINGO ledger check failed (verified=false, conflict=true, next=true, chars=358)"
+    ]
+  ],
+  "total_cases": 32
+}

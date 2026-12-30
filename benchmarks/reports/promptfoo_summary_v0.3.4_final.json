@@ -1,0 +1,30 @@
+{
+  "arms": {
+    "spec-ops (strict radio)": {
+      "pass": 16,
+      "total": 16,
+      "chars": 9775,
+      "comp_tok": 12594,
+      "think_tok": 9547,
+      "prompt_tok": 288681,
+      "cached_tok": 339196,
+      "lat_ms": 402349,
+      "cache_hit_pct": 54.0,
+      "lat_s": 402.3
+    },
+    "spec-ops (core)": {
+      "pass": 16,
+      "total": 16,
+      "chars": 9943,
+      "comp_tok": 16912,
+      "think_tok": 13821,
+      "prompt_tok": 274155,
+      "cached_tok": 339625,
+      "lat_ms": 437108,
+      "cache_hit_pct": 55.3,
+      "lat_s": 437.1
+    }
+  },
+  "fails": [],
+  "total_cases": 32
+}

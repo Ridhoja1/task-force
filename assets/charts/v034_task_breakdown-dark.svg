@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420" fill="none" role="img" aria-label="Task Force v0.3.4 tuned vs frozen baseline output and thinking tokens across 7 agentic tasks">
+  <style>
+    .t { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    .m { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .num { font-variant-numeric: tabular-nums; }
+  </style>
+  <text x="20" y="30" class="t" fill="#E6EDF3" font-size="17" font-weight="700">Every task in v0.3.4 tuned cuts output and thinking tokens (7/7 pass, 0 baseline re-runs)</text>
+  <rect x="20" y="46" width="11" height="11" rx="2" fill="#484F58"/>
+  <text x="37" y="56" class="t" fill="#8B949E" font-size="12">Baseline thinking</text>
+  <rect x="160" y="46" width="11" height="11" rx="2" fill="#6E7681"/>
+  <text x="177" y="56" class="t" fill="#8B949E" font-size="12">Baseline visible</text>
+  <rect x="295" y="46" width="11" height="11" rx="2" fill="#F59E0B"/>
+  <text x="312" y="56" class="t" fill="#8B949E" font-size="12">v0.3.4 thinking</text>
+  <rect x="425" y="46" width="11" height="11" rx="2" fill="#C9D1D9"/>
+  <text x="442" y="56" class="t" fill="#8B949E" font-size="12">v0.3.4 visible</text>
+  <line x1="20" y1="70" x2="900" y2="70" stroke="#30363D" stroke-width="1"/>
+  <line x1="158.0" y1="78" x2="158.0" y2="386" stroke="#30363D" stroke-width="1" stroke-dasharray="2 3"/>
+  <text x="158.0" y="404" text-anchor="middle" class="m" fill="#8B949E" font-size="11">0</text>
+  <line x1="278.0" y1="78" x2="278.0" y2="386" stroke="#30363D" stroke-width="1" stroke-dasharray="2 3"/>
+  <text x="278.0" y="404" text-anchor="middle" class="m" fill="#8B949E" font-size="11">3,000</text>
+  <line x1="398.0" y1="78" x2="398.0" y2="386" stroke="#30363D" stroke-width="1" stroke-dasharray="2 3"/>
+  <text x="398.0" y="404" text-anchor="middle" class="m" fill="#8B949E" font-size="11">6,000</text>
+  <line x1="518.0" y1="78" x2="518.0" y2="386" stroke="#30363D" stroke-width="1" stroke-dasharray="2 3"/>
+  <text x="518.0" y="404" text-anchor="middle" class="m" fill="#8B949E" font-size="11">9,000</text>
+  <line x1="638.0" y1="78" x2="638.0" y2="386" stroke="#30363D" stroke-width="1" stroke-dasharray="2 3"/>
+  <text x="638.0" y="404" text-anchor="middle" class="m" fill="#8B949E" font-size="11">12,000</text>
+  <text x="148" y="108" text-anchor="end" class="m" fill="#E6EDF3" font-size="12" font-weight="600">t6_accounting</text>
+  <rect x="158" y="90" width="255.6" height="11" rx="1.5" fill="#484F58"/>
+  <rect x="413.6" y="90" width="207.0" height="11" rx="1.5" fill="#6E7681"/>
+  <rect x="158" y="103" width="59.8" height="13" rx="1.5" fill="#F59E0B"/>
+  <rect x="217.8" y="103" width="120.6" height="13" rx="1.5" fill="#C9D1D9"/>
+  <text x="652.0" y="101" class="m" fill="#8B949E" font-size="11">11,567 -&gt; 4,510 (-61% out)</text>
+  <text x="652.0" y="115" class="m" fill="#F59E0B" font-size="11" font-weight="700">6,391 -&gt; 1,495 (-76.6% think)</text>
+  <text x="148" y="150" text-anchor="end" class="m" fill="#E6EDF3" font-size="12" font-weight="600">t16_parallel_4mod</text>
+  <rect x="158" y="132" width="230.5" height="11" rx="1.5" fill="#484F58"/>
+  <rect x="388.5" y="132" width="125.6" height="11" rx="1.5" fill="#6E7681"/>
+  <rect x="158" y="145" width="55.2" height="13" rx="1.5" fill="#F59E0B"/>
+  <rect x="213.2" y="145" width="85.8" height="13" rx="1.5" fill="#C9D1D9"/>
+  <text x="652.0" y="143" class="m" fill="#8B949E" font-size="11">8,903 -&gt; 3,525 (-60% out)</text>
+  <text x="652.0" y="157" class="m" fill="#F59E0B" font-size="11" font-weight="700">5,763 -&gt; 1,380 (-76.1% think)</text>
+  <text x="148" y="192" text-anchor="end" class="m" fill="#E6EDF3" font-size="12" font-weight="600">t1_single_bugfix</text>
+  <rect x="158" y="174" width="84.6" height="11" rx="1.5" fill="#484F58"/>
+  <rect x="242.6" y="174" width="37.5" height="11" rx="1.5" fill="#6E7681"/>
+  <rect x="158" y="187" width="28.4" height="13" rx="1.5" fill="#F59E0B"/>
+  <rect x="186.4" y="187" width="33.6" height="13" rx="1.5" fill="#C9D1D9"/>
+  <text x="652.0" y="185" class="m" fill="#8B949E" font-size="11">3,054 -&gt; 1,548 (-49% out)</text>
+  <text x="652.0" y="199" class="m" fill="#F59E0B" font-size="11" font-weight="700">2,116 -&gt; 709 (-66.5% think)</text>
+  <text x="148" y="234" text-anchor="end" class="m" fill="#E6EDF3" font-size="12" font-weight="600">t4_recon_audit</text>
+  <rect x="158" y="216" width="48.6" height="11" rx="1.5" fill="#484F58"/>
+  <rect x="206.6" y="216" width="35.6" height="11" rx="1.5" fill="#6E7681"/>
+  <rect x="158" y="229" width="19.6" height="13" rx="1.5" fill="#F59E0B"/>
+  <rect x="177.6" y="229" width="25.3" height="13" rx="1.5" fill="#C9D1D9"/>
+  <text x="652.0" y="227" class="m" fill="#8B949E" font-size="11">2,104 -&gt; 1,122 (-47% out)</text>
+  <text x="652.0" y="241" class="m" fill="#F59E0B" font-size="11" font-weight="700">1,214 -&gt; 489 (-59.7% think)</text>
+  <text x="148" y="276" text-anchor="end" class="m" fill="#E6EDF3" font-size="12" font-weight="600">t14_noisy_log</text>
+  <rect x="158" y="258" width="46.4" height="11" rx="1.5" fill="#484F58"/>
+  <rect x="204.4" y="258" width="31.6" height="11" rx="1.5" fill="#6E7681"/>
+  <rect x="158" y="271" width="6.9" height="13" rx="1.5" fill="#F59E0B"/>
+  <rect x="164.9" y="271" width="29.2" height="13" rx="1.5" fill="#C9D1D9"/>
+  <text x="652.0" y="269" class="m" fill="#8B949E" font-size="11">1,952 -&gt; 903 (-54% out)</text>
+  <text x="652.0" y="283" class="m" fill="#F59E0B" font-size="11" font-weight="700">1,161 -&gt; 173 (-85.1% think)</text>
+  <text x="148" y="318" text-anchor="end" class="m" fill="#E6EDF3" font-size="12" font-weight="600">t15_winchester</text>
+  <rect x="158" y="300" width="54.7" height="11" rx="1.5" fill="#484F58"/>
+  <rect x="212.7" y="300" width="23.2" height="11" rx="1.5" fill="#6E7681"/>
+  <rect x="158" y="313" width="26.2" height="13" rx="1.5" fill="#F59E0B"/>
+  <rect x="184.2" y="313" width="22.6" height="13" rx="1.5" fill="#C9D1D9"/>
+  <text x="652.0" y="311" class="m" fill="#8B949E" font-size="11">1,948 -&gt; 1,220 (-37% out)</text>
+  <text x="652.0" y="325" class="m" fill="#F59E0B" font-size="11" font-weight="700">1,368 -&gt; 655 (-52.1% think)</text>
+  <text x="148" y="360" text-anchor="end" class="m" fill="#E6EDF3" font-size="12" font-weight="600">t13_trivial_fix</text>
+  <rect x="158" y="342" width="8.6" height="11" rx="1.5" fill="#484F58"/>
+  <rect x="166.6" y="342" width="15.8" height="11" rx="1.5" fill="#6E7681"/>
+  <rect x="158" y="355" width="4.0" height="13" rx="1.5" fill="#F59E0B"/>
+  <rect x="162.0" y="355" width="14.5" height="13" rx="1.5" fill="#C9D1D9"/>
+  <text x="652.0" y="353" class="m" fill="#8B949E" font-size="11">610 -&gt; 463 (-24% out)</text>
+  <text x="652.0" y="367" class="m" fill="#F59E0B" font-size="11" font-weight="700">214 -&gt; 101 (-52.8% think)</text>
+</svg>
