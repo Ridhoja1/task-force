@@ -1,0 +1,123 @@
+name: Release Packages & Checksummed Bundles
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v0.3.5)"
+        required: true
+        default: "v0.3.5"
+
+jobs:
+  publish-github-packages:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-packages
+      url: https://github.com/Ridhoja1/task-force/packages
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@ridhoja1"
+
+      - name: Verify CLI installer dry-run
+        run: |
+          node bin/cli.mjs --version
+          node bin/cli.mjs --dry-run --target all
+
+      - name: Publish @ridhoja1/task-force to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PKG_VER="$(node -p "require('./package.json').version")"
+          if npm view "@ridhoja1/task-force@${PKG_VER}" version --registry=https://npm.pkg.github.com >/dev/null 2>&1; then
+            echo "Version ${PKG_VER} is already published to GitHub Packages; skipping duplicate publish."
+          else
+            npm publish --registry=https://npm.pkg.github.com
+          fi
+
+  publish-release-bundle:
+    runs-on: ubuntu-latest
+    environment:
+      name: release-bundle
+      url: https://github.com/Ridhoja1/task-force/releases
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build deterministic offline plugin bundles and SHA256SUMS
+        env:
+          REF_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          TAG="${REF_TAG}"
+          STAGE="dist/task-force-${TAG}"
+          mkdir -p "${STAGE}/assets"
+          cp -R .antigravity-plugin agents bin hooks rules skills task_force "${STAGE}/"
+          cp assets/logo*.svg "${STAGE}/assets/"
+          cp plugin.json hooks.json package.json pyproject.toml install.sh install.ps1 README.md SECURITY.md CHANGELOG.md LICENSE "${STAGE}/"
+          find "${STAGE}" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
+          (cd dist && tar -czf "task-force-${TAG}.tar.gz" "task-force-${TAG}" && zip -qr "task-force-${TAG}.zip" "task-force-${TAG}")
+          (cd dist && sha256sum "task-force-${TAG}.tar.gz" "task-force-${TAG}.zip" > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Attach checksummed archives to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REF_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          TAG="${REF_TAG}"
+          if ! gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release create "${TAG}" --title "${TAG}" --generate-notes
+          fi
+          gh release upload "${TAG}" "dist/task-force-${TAG}.tar.gz" "dist/task-force-${TAG}.zip" "dist/SHA256SUMS.txt" --clobber
+
+  publish-npmjs:
+    if: ${{ vars.ENABLE_NPMJS_PUBLISH == 'true' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@ridhoja1/task-force
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+      - name: Publish to public npmjs.org
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public --provenance --registry=https://registry.npmjs.org
+
+  publish-pypi:
+    if: ${{ vars.ENABLE_PYPI_PUBLISH == 'true' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/task-force-c2/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build pure-stdlib Python sdist and wheel
+        run: |
+          python -m pip install --upgrade build
+          python -m build
+      - name: Publish to PyPI via Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1

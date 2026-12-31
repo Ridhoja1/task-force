@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "task-force-c2"
+version = "0.3.5"
+description = "Zero-dependency Python CLI and SDK for task-force (spec-ops C2 guardrails, IPB terrain scoping, and text hygiene)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Ridho Prastyojati" }]
+keywords = ["ai-agents", "multi-agent", "guardrails", "spec-ops", "llm", "antigravity"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://ridhoja1.github.io/task-force/"
+Repository = "https://github.com/Ridhoja1/task-force"
+Documentation = "https://github.com/Ridhoja1/task-force/tree/main/docs"
+Changelog = "https://github.com/Ridhoja1/task-force/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Ridhoja1/task-force/issues"
+
+[project.scripts]
+task-force-c2 = "task_force.cli:main"
+
+[tool.setuptools]
+packages = ["task_force"]
+include-package-data = true

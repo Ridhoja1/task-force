@@ -1,10 +1,10 @@
-# Version History & Architectural Lineage (`v0.1` → `v0.3.4`)
+# Version History & Architectural Lineage (`v0.1` → `v0.3.5`)
 
 Complete record of architectural changes, empirical benchmark findings, bug fixes, and lessons learned across every iteration of **`task-force:spec-ops`**.
 
 ---
 
-## Summary Matrix (`v0.1` → `v0.3.4`)
+## Summary Matrix (`v0.1` → `v0.3.5`)
 
 | Version | Date | Key Milestone | Core Footprint (`AGENTS` / `SKILL`) | Roster / Hooks / Packs | Headline Empirical Result |
 | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -14,7 +14,8 @@ Complete record of architectural changes, empirical benchmark findings, bug fixe
 | **`v0.3.1`** *(tag)* | 2026-12-19 | 10-Unit Generalist Roster (`+india`, `+juliet`) + Neon/Helium PACE + Multi-Domain Suite | `1,873 B` / `4,158 B` | 10 / 0 / 9 | Agentic 5-task `-21.0%` out, `-35.4%` think, `-13.0%` time (Accounting `t6`: `-50.7%` out, `-46.4%` time); Promptfoo `10/10` (`-57.9%` chars) |
 | **`v0.3.2`** *(tag)* | 2026-12-22 | OODA Battle Drills + Link 16 Delta/`CCIR` + 3 Zero-LLM Hooks (Smart Gate) + Portable Test Suite v2 | `1,643 B` / `3,496 B` | 10 / 3 / 9 + 6 Drills | `hooks OFF` cut `v0.3.1` out `-32.6%`, think `-47.6%`, time `-22.9%`; Promptfoo `12/12`; Run 1 (`t9`–`t12`): `-8.5%` out, `-6.6%` time |
 | **`v0.3.3`** *(tag)* | 2026-12-22 | Post-Audit Hardening (PR #1 `@karbonite03` + PR #2 + Windows Cleanup Parity) + Cross-Platform CI | `1,643 B` / `3,496 B` | 10 / 3 (`force_ask`) / 9 + 6 Drills | Full 5-task `hooks ON` beat `baseline` (`-14.1%` out, `-21.2%` time) & `hooks OFF` (`-4.8%` out, `-16.9%` time); `t9`–`t12` `4/4` PASS (`-9.7%` out, `-11.9%` time; `t9` Office `-31.8%` tok); Promptfoo `12/12` strict radio (`-19.5%` comp tok); CI PASS |
-| **`v0.3.4`** *(tag)* | 2026-12-31 | Flash-to-Bang Core + Tuning Pass: `CoD`/`SoT` + Tier-0 Fast-Path + Inline Contracts, `EMCON-1`/`EMCON-VISUAL`, `Auftragstaktik`/`TOT`, Shared KV Prefix, Real-Schema Unified Watchdog, Frozen Baseline Harness, Anti-Slop Visual README & SVG Charts | **`1,642 B` / `3,418 B`** | **10 / 3 (`0/100 SAFE`) / 9 + 6 Drills** | Tuned 7-task `7/7` PASS vs frozen baseline: Out **`-55.9%`**, **Think `-72.6%`**, Time **`-36.7%`** (`t13` `-52.8%` think/`248c`, `t14` `-85.1%` think); Promptfoo **`16/16` both arms (`32/32`, `100%`)**, strict radio **`-57.1%` comp / `-55.4%` think** |
+| **`v0.3.4`** *(tag)* | 2026-12-31 | Flash-to-Bang Core + Tuning Pass: `CoD`/`SoT` + Tier-0 Fast-Path + Inline Contracts, `EMCON-1`/`EMCON-VISUAL`, `Auftragstaktik`/`TOT`, Shared KV Prefix, Real-Schema Unified Watchdog, Frozen Baseline Harness, Anti-Slop Visual README & SVG Charts | `1,642 B` / `3,418 B` | 10 / 3 (`0/100 SAFE`) / 9 + 6 Drills | Tuned 7-task `7/7` PASS vs frozen baseline: Out `-55.9%`, Think `-72.6%`, Time `-36.7%` (`t13` `-52.8%` think/`248c`, `t14` `-85.1%` think); Promptfoo `16/16` both arms (`32/32`, `100%`), strict radio `-57.1%` comp / `-55.4%` think |
+| **`v0.3.5`** *(tag)* | 2026-12-31 | Distribution, Deployments, Zero-Bloat Packages & Enterprise Security: `@ridhoja1/task-force` CLI (`bin/cli.mjs`), `install.ps1`/`install.sh`, `task-force-c2` Python CLI/SDK, GitHub Pages (`site/`), Checksummed Release Bundles, Enterprise `SECURITY.md` | **`1,642 B` / `3,418 B`** | **10 / 3 (`0/100 SAFE`) + Pages + Pkg + SDK** | Preserves verified `v0.3.4` LLM doctrine unchanged (`0 B` prompt overhead, `< 85 KB` npm pkg, `0` runtime deps); adds 3 automated GitHub Deployments (`github-pages`, `github-packages`, `release-bundle`) + `Packages (1)` + 7-section `SECURITY.md` |
 
 ---
 
@@ -65,6 +66,12 @@ Complete record of architectural changes, empirical benchmark findings, bug fixe
   - `roe_gate.py`: unchanged fail-closed `force_ask` (`0.03 ms`).
 - **Frozen Baseline Harness, Enterprise Polish & Verification:** Added `t13`–`t16` (`v034_latency`), 6-component telemetry, Promptfoo `tests_v034.yaml` (`16` cases), `benchmarks/baselines/*.json` with SHA-256 anti-stale checks, `run_ab.py --baseline-ref auto` / `--save-baseline`, `run_promptfoo.py --mode tuning` (`PYTHONDONTWRITEBYTECODE=1`, `AGY_FAST_SWARM_RULES=0`, zero `__pycache__` leaks), root `CHANGELOG.md`, `examples/` playbooks, dual-theme anti-slop SVG logo/wordmark, and `scripts/generate_charts.py` (6 dual-theme SVG charts). Tuned `spec-ops` achieved **`-72.6%` thinking tokens / `-55.9%` output tokens / `-36.7%` wall time** across 7 tasks (`7/7` Y/Y) vs frozen baseline and **`32/32` (`100%`)** Promptfoo pass (`strict radio`: **`-57.1%` comp / `-55.4%` think**).
 - Report: [`benchmarks/BENCHMARK_REPORT_v0.3.4.md`](../benchmarks/BENCHMARK_REPORT_v0.3.4.md).
+
+### `v0.3.5` — Distribution, GitHub Deployments, Zero-Bloat Packages & Enterprise Security
+- **Zero-Bloat Multi-Platform Installers (`0` External Deps, `0 B` LLM Prompt Overhead):** Added `@ridhoja1/task-force` (`package.json` + `bin/cli.mjs`, `< 85 KB` allowlisted runtime files), `install.ps1` (Windows), and `install.sh` (macOS/Linux) with auto-detection (`agy`, `claude`, `codex`, `opencode`, `cursor`), `--dry-run`, `--uninstall`, and pinned-tag inspection-first guidance.
+- **Zero-Dependency Python CLI & SDK (`task-force-c2`):** Added `pyproject.toml` and `task_force/` wrapping `hooks/roe_gate.py`, `hooks/ipb_map.py`, and `skills/spec-ops/scripts/text_hygiene.py` (`check_roe`, `build_ipb_map`, `sanitize_text`).
+- **GitHub Deployments & Packages:** Added `.github/workflows/pages.yml` (anti-slop static docs portal in `site/` deployed to `https://ridhoja1.github.io/task-force/`) and `.github/workflows/release-packages.yml` (publishes `@ridhoja1/task-force` to GitHub Packages + attaches `task-force-<tag>.tar.gz`, `.zip`, and `SHA256SUMS.txt` to GitHub Releases; includes opt-in `npm` and `pypi` jobs).
+- **Enterprise `SECURITY.md` & Beginner-Friendly `README.md`:** Expanded `SECURITY.md` to 7 sections (Response Policy, Data-Flow & Privacy table, Hook File-System & Execution Surface Inventory, Supply-Chain Integrity, and Known Scanner Warnings) and added beginner-friendly multi-platform `Install` + *"Six Components, One Install"* switch matrix to `README.md`.
 
 ---
 

@@ -1,4 +1,4 @@
-# Task Force — Spec-Ops C2 (v0.3.4)
+# Task Force — Spec-Ops C2 (v0.3.5)
 
 Plugin `task-force` (`alpha`–`juliet`) via `/task-force:spec-ops`, `/swarm`, `/run-workflow`, `invoke_subagent`.
 Units: `alpha` recon | `bravo` plans | `charlie` design/CAD (`GUI-CAD`) | `delta` sim (`GUI-SIM`) | `echo` HW (`GUI-HW`/`COM`) | `foxtrot` code | `golf` docs | `hotel` IG (**READ-ONLY**) | `india` finance | `juliet` `BINGO`.

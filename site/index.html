@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Task Force (spec-ops C2 Doctrine) - Documentation &amp; Benchmarks</title>
+  <meta name="description" content="Zero-dependency multi-agent NATO C2 doctrine and lifecycle guardrails for Antigravity, Claude Code, Codex, OpenCode, and Cursor." />
+  <link rel="icon" type="image/svg+xml" href="./assets/logo-light.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("tf-theme"); } catch (e) {}
+      var pref = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", saved || pref);
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="#top" aria-label="Task Force home">
+        <img id="nav-logo" src="./assets/logo-light.svg" alt="" width="28" height="28" />
+        <span class="brand-text">Task Force</span>
+        <span class="version-tag">v0.3.5</span>
+      </a>
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="#install">Install</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#components">Components</a>
+        <a href="#roster">Roster</a>
+        <a href="#security">Security</a>
+        <a href="https://github.com/Ridhoja1/task-force" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+      <button id="theme-toggle" type="button" class="theme-btn" aria-label="Switch color theme" aria-pressed="false">
+        Dark mode
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero container">
+      <div class="hero-lockup">
+        <img id="hero-wordmark" src="./assets/wordmark-light.svg" alt="Task Force: spec-ops C2 Doctrine v0.3.5" width="460" height="92" fetchpriority="high" />
+      </div>
+      <h1>Multi-agent C2 doctrine and zero-LLM guardrails for AI coding agents.</h1>
+      <p class="hero-lead">
+        Cuts internal thinking latency, bounds noisy tool output, and enforces fail-closed Rules of Engagement without external runtime dependencies or cloud telemetry.
+      </p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="#install">Install Task Force</a>
+        <a class="btn-secondary" href="https://github.com/Ridhoja1/task-force/releases/tag/v0.3.5" target="_blank" rel="noopener noreferrer">Release v0.3.5</a>
+        <a class="btn-secondary" href="https://github.com/Ridhoja1/task-force/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a>
+      </div>
+
+      <dl class="kpi-strip" aria-label="Verified benchmark metrics">
+        <div class="kpi-item">
+          <dt>Thinking Tokens</dt>
+          <dd class="kpi-accent">-72.6%</dd>
+          <dd class="kpi-sub">18,227 -&gt; 5,002 tok (7-task)</dd>
+        </div>
+        <div class="kpi-item">
+          <dt>Total Output Tokens</dt>
+          <dd>-55.9%</dd>
+          <dd class="kpi-sub">30,138 -&gt; 13,291 tok (7-task)</dd>
+        </div>
+        <div class="kpi-item">
+          <dt>Wall-Clock Time</dt>
+          <dd>-36.7%</dd>
+          <dd class="kpi-sub">281.97s -&gt; 178.37s (7/7 pass)</dd>
+        </div>
+        <div class="kpi-item">
+          <dt>Promptfoo Suite</dt>
+          <dd>16/16</dd>
+          <dd class="kpi-sub">100% pass (-55.4% think)</dd>
+        </div>
+        <div class="kpi-item">
+          <dt>Hooks Security</dt>
+          <dd>0/100</dd>
+          <dd class="kpi-sub">NVIDIA SkillSpector SAFE</dd>
+        </div>
+      </dl>
+      <p class="footnote">
+        Measured on Antigravity CLI (<code>gemini-4-neon-high</code>, isolated baseline, recursive parent + subagent token accounting, <code>n=1</code> tuning runs vs SHA-256 verified frozen baseline; <code>v0.3.5</code> preserves the verified <code>v0.3.4</code> doctrine runtime unchanged).
+      </p>
+    </section>
+
+    <section id="install" class="section container">
+      <h2>Install</h2>
+      <p class="section-intro">
+        Choose your platform. Every installer supports <code>--dry-run</code> preview, <code>--uninstall</code>, and pinned-tag inspection-first installs with zero external runtime dependencies.
+      </p>
+
+      <div class="tabs" role="tablist" aria-label="Installation platforms">
+        <button type="button" role="tab" id="tab-agy" aria-selected="true" aria-controls="panel-cmd" data-platform="agy" class="tab-btn active">Antigravity CLI</button>
+        <button type="button" role="tab" id="tab-win" aria-selected="false" aria-controls="panel-cmd" data-platform="win" class="tab-btn">Windows (PS)</button>
+        <button type="button" role="tab" id="tab-unix" aria-selected="false" aria-controls="panel-cmd" data-platform="unix" class="tab-btn">macOS / Linux</button>
+        <button type="button" role="tab" id="tab-multi" aria-selected="false" aria-controls="panel-cmd" data-platform="multi" class="tab-btn">Claude / Codex / OpenCode</button>
+        <button type="button" role="tab" id="tab-pkg" aria-selected="false" aria-controls="panel-cmd" data-platform="pkg" class="tab-btn">GitHub Package (npm)</button>
+        <button type="button" role="tab" id="tab-py" aria-selected="false" aria-controls="panel-cmd" data-platform="py" class="tab-btn">Python CLI / SDK</button>
+      </div>
+
+      <div id="panel-cmd" role="tabpanel" aria-labelledby="tab-agy" class="code-panel">
+        <div class="code-bar">
+          <span id="cmd-note" class="cmd-note">Full plugin: rules, 10 agents, spec-ops skill, and 3 zero-LLM hooks.</span>
+          <button id="copy-btn" type="button" class="copy-btn">Copy</button>
+        </div>
+        <pre><code id="cmd-block">agy plugin install https://github.com/Ridhoja1/task-force.git
+agy plugin list</code></pre>
+      </div>
+    </section>
+
+    <section id="components" class="section container">
+      <h2>Six components, one install</h2>
+      <p class="section-intro">
+        Every runtime mechanism has an independent switch. Core doctrine adds zero dependencies and zero background daemons.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>What it does</th>
+              <th>Measured / Verified</th>
+              <th>Switch</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>CoD/SoT Doctrine</code></td>
+              <td>Telegraphic thinking steps (<code>&lt;=5-8w/step</code>), Tier-0 Fast-Path (<code>&lt;=250c</code>), and <code>SHACK-STOP</code> early exit</td>
+              <td>-72.6% thinking tokens, -55.9% output tokens (7-task)</td>
+              <td>Invoke via <code>/task-force:spec-ops</code></td>
+            </tr>
+            <tr>
+              <td><code>10-Unit Roster</code></td>
+              <td><code>alpha</code>..<code>juliet</code> specialists with byte-identical Shared KV Prefix and read-only <code>hotel</code> auditor</td>
+              <td>0 over-spawns on small tasks; 10/10 Shared KV verified in CI</td>
+              <td><code>Spawn Gate</code> (HQ direct &lt;=3 small files)</td>
+            </tr>
+            <tr>
+              <td><code>ipb-map</code></td>
+              <td><code>SessionStart</code> terrain scope map (&gt;=4 files or &gt;=15 KB); auto-compacts to 2 lines alongside <code>agy-fast</code></td>
+              <td>~9 ms runtime; 0/100 SkillSpector SAFE</td>
+              <td><code>TF_HOOK_IPB=0</code> / <code>TF_IPB_MODE</code></td>
+            </tr>
+            <tr>
+              <td><code>bingo-watchdog</code></td>
+              <td><code>PreInvocation</code> 3-in-1 guard: <code>JOKER</code> 85k -&gt; <code>BINGO</code> 120k, real-schema <code>WINCHESTER</code> 3-err breaker, <code>CACHE-TTL</code></td>
+              <td>~7 ms runtime; verified live on Antigravity transcripts</td>
+              <td><code>TF_HOOK_BINGO=0</code> / <code>TF_HOOK_WINCHESTER=0</code></td>
+            </tr>
+            <tr>
+              <td><code>roe-gate</code></td>
+              <td><code>PreToolUse</code> fail-closed <code>force_ask</code> guardrail on irreversible git, GitHub, flash, and delete commands</td>
+              <td>0.03 ms; 27-blocked / 11-allowed matrix + ReDoS bounded</td>
+              <td><code>TF_HOOK_ROE=0</code> or <code>TF_HOOKS=off</code></td>
+            </tr>
+            <tr>
+              <td><code>9 Domain Packs</code></td>
+              <td>On-demand checklists for finance, science, SLR, strategy, long-horizon ops, physics, CAD, FEA/CFD, FPGA</td>
+              <td>0 base token overhead until explicitly matched</td>
+              <td>Loaded on demand from <code>references/domains/</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="benchmarks" class="section container">
+      <h2>Benchmarks &amp; version progression</h2>
+      <p class="section-intro">
+        Reproducible pure-SVG charts generated by <code>scripts/generate_charts.py</code> from archived test transcripts (383 sessions across <code>v0.2</code>..<code>v0.3.4</code>).
+      </p>
+
+      <figure class="chart-figure">
+        <img class="theme-svg" data-chart="version_progression" src="./assets/charts/version_progression-light.svg" alt="Multi-version token and thinking reduction from v0.3.0 to v0.3.4" width="920" height="340" />
+        <figcaption>Multi-version progression: core 3-task overlap (v0.3.3 vs v0.3.4) and token reduction vs isolated baseline across releases.</figcaption>
+      </figure>
+
+      <figure class="chart-figure">
+        <img class="theme-svg" data-chart="v034_task_breakdown" src="./assets/charts/v034_task_breakdown-light.svg" alt="Per-task output and thinking token breakdown across 7 agentic tasks" width="920" height="420" />
+        <figcaption>Per-task breakdown (7/7 pass, 0 baseline re-runs via SHA-256 frozen baseline reference).</figcaption>
+      </figure>
+
+      <figure class="chart-figure">
+        <img class="theme-svg" data-chart="promptfoo_evolution" src="./assets/charts/promptfoo_evolution-light.svg" alt="Promptfoo multi-arm evolution from 12-case v0.3.3 to 16-case v0.3.4" width="920" height="330" />
+        <figcaption>Promptfoo multi-arm evolution: 32/32 (100%) combined pass across core and strict radio with 9.4x deeper thinking cut than v0.3.3.</figcaption>
+      </figure>
+    </section>
+
+    <section id="roster" class="section container">
+      <h2>Unit roster (<code>alpha</code>..<code>juliet</code>)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Unit</th>
+              <th>Role</th>
+              <th>Lock</th>
+              <th>Typed Return</th>
+              <th>Primary Scope</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>alpha</code></td><td>J2 ISR &amp; Discovery</td><td>Parallel</td><td><code>SCOUT</code></td><td>Codebase, filing, and web recon; MarkItDown; Graphify</td></tr>
+            <tr><td><code>bravo</code></td><td>J5 Plans &amp; Strategy</td><td>Parallel</td><td><code>OPORD</code>/<code>FRAGO</code></td><td>Commander's Intent, RDSP pivots, trade-offs, CCIR</td></tr>
+            <tr><td><code>charlie</code></td><td>J4 Visual &amp; CAD Design</td><td><code>GUI-CAD</code></td><td><code>DELTA</code></td><td>Decks, Canva/Figma assets, UI layouts, Fusion 360 CAD</td></tr>
+            <tr><td><code>delta</code></td><td>J4 Simulation &amp; Compute</td><td><code>GUI-SIM</code></td><td><code>DELTA</code></td><td>ANSYS FEA/CFD, GPU/ML benchmarks, convergence</td></tr>
+            <tr><td><code>echo</code></td><td>J6 Hardware &amp; Lab</td><td><code>GUI-HW</code> / <code>COM</code></td><td><code>PATCH</code></td><td>EasyEDA PCB/DRC, FPGA RTL, firmware, serial</td></tr>
+            <tr><td><code>foxtrot</code></td><td>J6 Code &amp; Pipelines</td><td>Parallel</td><td><code>PATCH</code></td><td>Minimal-diff code, ETL/CSV/SQL, tests, plots</td></tr>
+            <tr><td><code>golf</code></td><td>J3 Comms &amp; Docs</td><td>Parallel</td><td><code>DELTA</code></td><td>Executive memos, audit reports, IMRaD papers, text hygiene</td></tr>
+            <tr><td><code>hotel</code></td><td>IG Adversarial Auditor</td><td><strong>READ-ONLY</strong></td><td><code>IG</code></td><td>Murder Board review, tie-out verification, SkillSpector</td></tr>
+            <tr><td><code>india</code></td><td>J8 Finance &amp; Quant</td><td>Parallel</td><td><code>TIE-OUT</code></td><td>PSAK/IFRS/GAAP Decimal tie-outs, DCF, statistics</td></tr>
+            <tr><td><code>juliet</code></td><td>J2/J3 Synthesis &amp; BINGO</td><td>Parallel</td><td><code>DELTA</code></td><td>Multi-source triangulation, conflict logs, findings ledger</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="security" class="section container">
+      <h2>Security, privacy &amp; data flow</h2>
+      <p class="section-intro">
+        Task Force is 100% local-only: no account required, no background server, no outbound network calls, and 0% telemetry.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Surface</th>
+              <th>Account</th>
+              <th>Network</th>
+              <th>Local Disk Access</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Doctrine &amp; agents (<code>rules/</code>, <code>skills/</code>, <code>agents/</code>)</td><td>No</td><td>None</td><td>Read-only static Markdown loaded by host agent</td></tr>
+            <tr><td><code>hooks/ipb_map.py</code></td><td>No</td><td>None</td><td>Read-only workspace scan (max 300 files, depth 3)</td></tr>
+            <tr><td><code>hooks/bingo_watchdog.py</code></td><td>No</td><td>None</td><td>Reads transcript tail (&lt;=8 MB); writes debounce counter to <code>scratch/.tf_bingo_state.json</code></td></tr>
+            <tr><td><code>hooks/roe_gate.py</code></td><td>No</td><td>None</td><td>Pure stdin/stdout JSON check (0 disk I/O, fail-closed <code>force_ask</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="doc-links">
+        <a href="https://github.com/Ridhoja1/task-force/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Full Security Policy &amp; Scanner Disclosures</a> &middot;
+        <a href="https://github.com/Ridhoja1/task-force/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a> &middot;
+        <a href="https://github.com/Ridhoja1/task-force/tree/main/examples" target="_blank" rel="noopener noreferrer">Mission Playbooks</a> &middot;
+        <a href="https://github.com/Ridhoja1/task-force/blob/main/benchmarks/BENCHMARK_REPORT_v0.3.4.md" target="_blank" rel="noopener noreferrer">Benchmark Report</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <p>MIT License &middot; Maintained by <a href="https://github.com/Ridhoja1" target="_blank" rel="noopener noreferrer">@Ridhoja1</a> &middot; Contributors: <a href="https://github.com/Ridhoja1/task-force/blob/main/CONTRIBUTORS.md" target="_blank" rel="noopener noreferrer">CONTRIBUTORS.md</a></p>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

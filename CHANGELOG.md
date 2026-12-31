@@ -4,6 +4,17 @@ All notable changes to **`task-force` (`spec-ops` C2 doctrine)** are documented 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/). For deep architectural rationale and empirical lessons learned across releases, see [`docs/VERSION_HISTORY.md`](./docs/VERSION_HISTORY.md).
 
+## [0.3.5] - 2026-12-31
+
+### Added
+- **Zero-Bloat Multi-Platform Installers & GitHub Package (`@ridhoja1/task-force`):** Added pure Node.js ESM CLI (`bin/cli.mjs` + `package.json`, `"dependencies": {}`, `< 85 KB` allowlisted files) and native shell installers (`install.ps1` for Windows, `install.sh` for macOS/Linux) supporting Antigravity, Claude Code, OpenAI Codex, OpenCode, and Cursor with `--dry-run`, `--uninstall`, and pinned-tag inspection-first safety.
+- **Zero-Dependency Python CLI & SDK (`task-force-c2`):** Added `pyproject.toml` (`dependencies = []`) and `task_force/` exposing `check_roe()`, `build_ipb_map()`, `sanitize_text()`, and CLI subcommands (`status`, `check-roe`, `ipb`, `sanitize`) directly over existing stdlib modules without code duplication.
+- **GitHub Deployments & Checksummed Release Bundles:** Added `.github/workflows/pages.yml` (`Deployments: github-pages` deploying an anti-slop static documentation portal from `site/` to `https://ridhoja1.github.io/task-force/`) and `.github/workflows/release-packages.yml` (`Deployments: github-packages` + `Packages: @ridhoja1/task-force`, `Deployments: release-bundle` with `task-force-<tag>.tar.gz`, `.zip`, and `SHA256SUMS.txt`, plus opt-in `npm` and `pypi` jobs).
+- **Enterprise `SECURITY.md` & Beginner-Friendly `README.md`:** Upgraded `SECURITY.md` with Response Policy targets, a complete Data-Flow & Privacy table (`0%` telemetry, `100%` local), Hook File-System & Execution Surface Inventory, Install & Supply-Chain Integrity guidance, and Known Scanner Warnings; added a beginner-friendly multi-platform `Install` section and *"Six Components, One Install"* switch matrix to `README.md`.
+
+### Changed
+- Preserved the verified `v0.3.4` LLM doctrine runtime behavior unchanged (`0 B` added to LLM prompt context); updated version headers, `scripts/validate_package.py` checks, and `.github/workflows/ci.yml` cross-platform smoke checks for `v0.3.5`.
+
 ## [0.3.4] - 2026-12-31
 
 ### Added

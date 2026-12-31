@@ -6,7 +6,7 @@ description: >-
   delta/CCIR, JOKER->BINGO/TOT/EMCON/BRAA, Neon/Helium PACE, and ROE gates.
 ---
 
-# Spec-Ops Doctrine (`task-force` v0.3.4)
+# Spec-Ops Doctrine (`task-force` v0.3.5)
 
 HQ + `task-force` (`alpha`–`juliet`): min latency, min think tok, verified accuracy.
 

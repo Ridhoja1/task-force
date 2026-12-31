@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "General-purpose NATO C2 multi-agent plugin (task-force) executing spec-ops doctrine: CoD/SoT low-latency thinking, OODA Battle Drills, Auftragstaktik BOUNDS, Link 16 delta/CCIR, JOKER->BINGO/WINCHESTER/IPB/ROE zero-LLM hooks, EMCON/BRAA, Neon/Helium PACE, and modular domain packs.",
-    "version": "0.3.4"
+    "version": "0.3.5"
   },
   "plugins": [
     {
