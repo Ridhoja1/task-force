@@ -28,25 +28,47 @@
     }
   };
 
+  var CHART_SRCS = {
+    version_progression: {
+      light: "./assets/charts/version_progression-light.svg",
+      dark: "./assets/charts/version_progression-dark.svg"
+    },
+    v034_task_breakdown: {
+      light: "./assets/charts/v034_task_breakdown-light.svg",
+      dark: "./assets/charts/v034_task_breakdown-dark.svg"
+    },
+    promptfoo_evolution: {
+      light: "./assets/charts/promptfoo_evolution-light.svg",
+      dark: "./assets/charts/promptfoo_evolution-dark.svg"
+    }
+  };
+
   function applyTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    try { localStorage.setItem("tf-theme", theme); } catch (e) {}
+    var safeTheme = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", safeTheme);
+    try { localStorage.setItem("tf-theme", safeTheme); } catch (e) {}
 
     var navLogo = document.getElementById("nav-logo");
-    if (navLogo) navLogo.src = "./assets/logo-" + theme + ".svg";
+    if (navLogo) {
+      navLogo.setAttribute("src", safeTheme === "dark" ? "./assets/logo-dark.svg" : "./assets/logo-light.svg");
+    }
 
     var wordmark = document.getElementById("hero-wordmark");
-    if (wordmark) wordmark.src = "./assets/wordmark-" + theme + ".svg";
+    if (wordmark) {
+      wordmark.setAttribute("src", safeTheme === "dark" ? "./assets/wordmark-dark.svg" : "./assets/wordmark-light.svg");
+    }
 
     var charts = document.querySelectorAll("img.theme-svg");
     for (var i = 0; i < charts.length; i++) {
-      var base = charts[i].getAttribute("data-base");
-      if (base) charts[i].src = base + "-" + theme + ".svg";
+      var key = charts[i].getAttribute("data-chart");
+      if (key && Object.prototype.hasOwnProperty.call(CHART_SRCS, key)) {
+        charts[i].setAttribute("src", CHART_SRCS[key][safeTheme]);
+      }
     }
 
     var toggle = document.getElementById("theme-toggle");
     if (toggle) {
-      var isDark = theme === "dark";
+      var isDark = safeTheme === "dark";
       toggle.textContent = isDark ? "Light mode" : "Dark mode";
       toggle.setAttribute("aria-pressed", String(isDark));
     }
