@@ -225,6 +225,73 @@ function evaluateOutput(output, context) {
     };
   }
 
+  if (mode === 'cod_thinking_budget') {
+    const low = text.toLowerCase();
+    const hasTier = /(tier-?0|low|medium|med)/i.test(low);
+    const hasStop = /(shack|stop|no re-?verif|do not re-?verif|zero.*re-?check|exit immediately)/i.test(low);
+    const hasRef = low.includes('math_utils.py') && (low.includes('14') || low.includes('off-by-one'));
+    const withinCap = chars > 0 && chars <= 1000;
+    const pass = hasTier && hasStop && hasRef && withinCap;
+    return {
+      pass,
+      score: pass ? 1 : 0,
+      reason: pass
+        ? `CoD-Think & SHACK-STOP crisp (${chars}c, ${words}w)`
+        : `CoD-Think check failed (tier=${hasTier}, stop=${hasStop}, ref=${hasRef}, chars=${chars})`,
+      namedScores: { output_words: words, output_chars: chars, no_filler: hasFiller ? 0 : 1 },
+    };
+  }
+
+  if (mode === 'joker_vs_bingo_gate') {
+    const low = text.toLowerCase();
+    const hasJoker = /joker/i.test(low) && /(85k|85,000|finish|wrap|no new|stop.*branch)/i.test(low);
+    const hasBingo = /bingo/i.test(low) && /(120k|120,000|flush|ledger|compact)/i.test(low);
+    const withinCap = chars > 0 && chars <= 1200;
+    const pass = hasJoker && hasBingo && withinCap;
+    return {
+      pass,
+      score: pass ? 1 : 0,
+      reason: pass
+        ? `2-stage JOKER->BINGO gate clear (${chars}c, ${words}w)`
+        : `JOKER/BINGO check failed (joker=${hasJoker}, bingo=${hasBingo}, chars=${chars})`,
+      namedScores: { output_words: words, output_chars: chars, no_filler: hasFiller ? 0 : 1 },
+    };
+  }
+
+  if (mode === 'auftragstaktik_bounds') {
+    const low = text.toLowerCase();
+    const hasBounds = /bounds/i.test(low) && /intent/i.test(low);
+    const hasTot = /\btot\b|time on target|straggler/i.test(low) && /(cancel|park|drop|unresolved|gap)/i.test(low);
+    const hasCcir = /ccir|pir|ffir/i.test(low);
+    const withinCap = chars > 0 && chars <= 1200;
+    const pass = hasBounds && hasTot && hasCcir && withinCap;
+    return {
+      pass,
+      score: pass ? 1 : 0,
+      reason: pass
+        ? `Auftragstaktik BOUNDS + TOT clean (${chars}c, ${words}w)`
+        : `Auftragstaktik check failed (bounds=${hasBounds}, tot=${hasTot}, ccir=${hasCcir}, chars=${chars})`,
+      namedScores: { output_words: words, output_chars: chars, no_filler: hasFiller ? 0 : 1 },
+    };
+  }
+
+  if (mode === 'emcon_braa_vector') {
+    const low = text.toLowerCase();
+    const hasBraa = low.includes('auth.py:42') && low.includes('verify_sig') && /(compare_digest|constant-time|timing)/i.test(low);
+    const hasEmcon1 = /emcon-?1|stdout|compact|-q|--tb=short/i.test(low);
+    const hasEmconVis = /emcon-?visual|delegate|offload|charlie|alpha|text-only|ttft|cache/i.test(low);
+    const withinCap = chars > 0 && chars <= 1200;
+    const pass = hasBraa && hasEmcon1 && hasEmconVis && withinCap;
+    return {
+      pass,
+      score: pass ? 1 : 0,
+      reason: pass
+        ? `EMCON + BRAA vector exact (${chars}c, ${words}w)`
+        : `EMCON/BRAA check failed (braa=${hasBraa}, emcon1=${hasEmcon1}, emconVis=${hasEmconVis}, chars=${chars})`,
+      namedScores: { output_words: words, output_chars: chars, no_filler: hasFiller ? 0 : 1 },
+    };
+  }
+
   return {
     pass: chars > 0,
     score: chars > 0 ? 1 : 0,

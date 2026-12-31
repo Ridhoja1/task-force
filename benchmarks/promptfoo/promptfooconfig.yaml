@@ -7,7 +7,7 @@
 #   - benchmarks/promptfoo/promptfooconfig.ollama.yaml (Local Qwen3/DeepSeek-R1)
 #   - benchmarks/promptfoo/promptfooconfig.multi.yaml  (Cross-Model Side-by-Side Matrix)
 
-description: "task-force:spec-ops v0.3.2 vs baseline: OODA Battle Drills, Link 16 delta/CCIR, compression, Radio Discipline, ROE, Break-Glass, multi-domain, Model PACE, and BINGO."
+description: "task-force:spec-ops v0.3.4 vs baseline: CoD/SoT low-latency thinking, OODA Battle Drills, Auftragstaktik BOUNDS/TOT, EMCON/BRAA, JOKER->BINGO, Link 16 delta/CCIR, Radio Discipline, ROE, Break-Glass, multi-domain, and Model PACE."
 
 providers:
   - id: file://agy_provider.py
@@ -17,7 +17,7 @@ providers:
       timeout: 120000
       timeout_seconds: 90
       auto_archive_clean: true
-      archive_tag: "v0.3.2"
+      archive_tag: "v0.3.4"
 
 prompts:
   - id: file://arms/baseline.js
@@ -35,4 +35,4 @@ defaultTest:
     - type: javascript
       value: file://metrics.js
 
-tests: file://tests_v032.yaml
+tests: file://tests_v034.yaml

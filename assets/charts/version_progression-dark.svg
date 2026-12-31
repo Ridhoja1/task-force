@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" width="920" height="340" fill="none" role="img" aria-label="Task Force multi-version token and thinking reduction progression from v0.3.0 to v0.3.4">
+  <style>
+    .t { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    .m { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .num { font-variant-numeric: tabular-nums; }
+  </style>
+  <text x="20" y="30" class="t" fill="#E6EDF3" font-size="17" font-weight="700">v0.3.4 cuts thinking tokens 73% over v0.3.3 on core tasks and 72.6% vs baseline</text>
+  <rect x="20" y="46" width="11" height="11" rx="2" fill="#F59E0B"/>
+  <text x="37" y="56" class="t" fill="#8B949E" font-size="12">Thinking tokens / Thinking cut (%)</text>
+  <rect x="260" y="46" width="11" height="11" rx="2" fill="#C9D1D9"/>
+  <text x="277" y="56" class="t" fill="#8B949E" font-size="12">Visible output / Output cut (%)</text>
+  <line x1="20" y1="70" x2="900" y2="70" stroke="#30363D" stroke-width="1"/>
+  <text x="20" y="96" class="t" fill="#E6EDF3" font-size="13" font-weight="700">Core 3 tasks (t1 + t4 + t6, hooks ON)</text>
+  <text x="20" y="113" class="t" fill="#8B949E" font-size="11.5">Total output tokens = thinking + visible (lower is better)</text>
+  <text x="20" y="153" class="m" fill="#8B949E" font-size="12.5" font-weight="700">v0.3.3</text>
+  <text x="20" y="168" class="t" fill="#8B949E" font-size="10.5">hooks ON</text>
+  <rect x="96" y="142" width="129.8" height="24" rx="2" fill="#484F58"/>
+  <rect x="225.8" y="142" width="99.7" height="24" rx="2" fill="#6E7681"/>
+  <text x="333.5" y="154" class="m" fill="#8B949E" font-size="12" font-weight="700">17,796 tok</text>
+  <text x="333.5" y="169" class="m" fill="#8B949E" font-size="10.5">10,063 think · 172.6s</text>
+  <text x="20" y="211" class="m" fill="#8B949E" font-size="12.5" font-weight="700">v0.3.4</text>
+  <text x="20" y="226" class="t" fill="#8B949E" font-size="10.5">pre-tune</text>
+  <rect x="96" y="200" width="35.4" height="24" rx="2" fill="#484F58"/>
+  <rect x="131.4" y="200" width="50.8" height="24" rx="2" fill="#6E7681"/>
+  <text x="190.3" y="212" class="m" fill="#8B949E" font-size="12" font-weight="700">6,689 tok</text>
+  <text x="190.3" y="227" class="m" fill="#8B949E" font-size="10.5">2,747 think · 81.2s</text>
+  <text x="20" y="269" class="m" fill="#E6EDF3" font-size="12.5" font-weight="700">v0.3.4</text>
+  <text x="20" y="284" class="t" fill="#8B949E" font-size="10.5">tuned</text>
+  <rect x="96" y="258" width="34.7" height="24" rx="2" fill="#F59E0B"/>
+  <rect x="130.7" y="258" width="57.9" height="24" rx="2" fill="#C9D1D9"/>
+  <text x="196.6" y="270" class="m" fill="#E6EDF3" font-size="12" font-weight="700">7,180 tok</text>
+  <text x="196.6" y="285" class="m" fill="#F59E0B" font-size="10.5">2,693 th (-73%) · 84.7s (-51%)</text>
+  <line x1="472" y1="84" x2="472" y2="316" stroke="#30363D" stroke-width="1"/>
+  <text x="496" y="96" class="t" fill="#E6EDF3" font-size="13" font-weight="700">Token reduction vs isolated baseline (%)</text>
+  <text x="496" y="113" class="t" fill="#8B949E" font-size="11.5">Higher bar = greater savings over no-skill baseline</text>
+  <text x="496" y="148" class="m" fill="#8B949E" font-size="12" font-weight="700">v0.3.0</text>
+  <text x="496" y="161" class="t" fill="#8B949E" font-size="10">3-task</text>
+  <rect x="578" y="137" width="32.8" height="12" rx="2" fill="#6E7681"/>
+  <text x="616.8" y="147" class="m" fill="#8B949E" font-size="11" font-weight="700">-10.7% out</text>
+  <text x="496" y="193" class="m" fill="#8B949E" font-size="12" font-weight="700">v0.3.1</text>
+  <text x="496" y="206" class="t" fill="#8B949E" font-size="10">5-task</text>
+  <rect x="578" y="182" width="64.3" height="12" rx="2" fill="#6E7681"/>
+  <text x="648.3" y="192" class="m" fill="#8B949E" font-size="11" font-weight="700">-21.0% out</text>
+  <rect x="578" y="197" width="108.4" height="12" rx="2" fill="#484F58"/>
+  <text x="692.4" y="207" class="m" fill="#8B949E" font-size="11" font-weight="700">-35.4% think</text>
+  <text x="496" y="238" class="m" fill="#8B949E" font-size="12" font-weight="700">v0.3.3</text>
+  <text x="496" y="251" class="t" fill="#8B949E" font-size="10">5-task full</text>
+  <rect x="578" y="227" width="43.2" height="12" rx="2" fill="#6E7681"/>
+  <text x="627.2" y="237" class="m" fill="#8B949E" font-size="11" font-weight="700">-14.1% out</text>
+  <rect x="578" y="242" width="72.6" height="12" rx="2" fill="#484F58"/>
+  <text x="656.6" y="252" class="m" fill="#8B949E" font-size="11" font-weight="700">-23.7% think</text>
+  <text x="496" y="283" class="m" fill="#E6EDF3" font-size="12" font-weight="700">v0.3.4</text>
+  <text x="496" y="296" class="t" fill="#8B949E" font-size="10">7-task tuned</text>
+  <rect x="578" y="272" width="171.2" height="12" rx="2" fill="#C9D1D9"/>
+  <text x="755.2" y="282" class="m" fill="#E6EDF3" font-size="11" font-weight="700">-55.9% out</text>
+  <rect x="578" y="287" width="222.3" height="12" rx="2" fill="#F59E0B"/>
+  <text x="806.3" y="297" class="m" fill="#F59E0B" font-size="11" font-weight="700">-72.6% think</text>
+</svg>

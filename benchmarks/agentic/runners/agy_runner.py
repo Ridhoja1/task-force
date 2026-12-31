@@ -18,6 +18,7 @@ from archive_cleanup import archive_and_clean_session
 from runners.base import BaseRunner, RunnerResult
 
 UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
+NONZERO_EXIT_RE = re.compile(r"Command exited with code ([1-9]\d*)\.|\[VERIFY FAIL \(exit [1-9]\d*\)\]")
 BRAIN_DIR = Path.home() / ".gemini" / "antigravity-cli" / "brain"
 INSTALLED_HOOKS_JSON = Path.home() / ".gemini" / "config" / "plugins" / "task-force" / "hooks.json"
 
@@ -79,6 +80,7 @@ def collect_recursive_transcript_usage(root_conv_id: str) -> dict[str, object]:
         "est_thinking_tokens": 0,
         "tool_calls_count": 0,
         "reread_waste_count": 0,
+        "retry_streaks_count": 0,
         "conversations_counted": 0,
         "subagent_count": 0,
         "turn_latency_p50_s": 0.0,
@@ -104,6 +106,7 @@ def collect_recursive_transcript_usage(root_conv_id: str) -> dict[str, object]:
 
         prev_ts: float | None = None
         seen_reads: set[tuple[str, str, str]] = set()
+        err_streak = 0
         for raw in log_path.read_text(encoding="utf-8", errors="ignore").splitlines():
             if not raw.strip():
                 continue
@@ -111,6 +114,27 @@ def collect_recursive_transcript_usage(root_conv_id: str) -> dict[str, object]:
                 ev = json.loads(raw)
             except json.JSONDecodeError:
                 continue
+            ev_type = str(ev.get("type") or "")
+            status_u = str(ev.get("status") or "").upper()
+            if (
+                ev_type in {"GENERIC", "ERROR_MESSAGE", "TOOL_RESULT", "RUN_COMMAND", "COMMAND_RESULT"}
+                or "exit_code" in ev
+                or "error" in ev
+            ) and status_u != "RUNNING":
+                content_head = str(ev.get("content") or "")[:400]
+                has_err = (
+                    ev_type == "ERROR_MESSAGE"
+                    or status_u == "ERROR"
+                    or bool(str(ev.get("error") or "").strip())
+                    or (ev.get("exit_code") is not None and int(ev.get("exit_code") or 0) != 0)
+                    or bool(NONZERO_EXIT_RE.search(content_head))
+                )
+                if has_err:
+                    err_streak += 1
+                    if err_streak == 2:
+                        totals["retry_streaks_count"] = int(totals["retry_streaks_count"]) + 1
+                else:
+                    err_streak = 0
             ts = _parse_iso_ts(ev.get("created_at"))
             if ev.get("type") == "PLANNER_RESPONSE":
                 in_t = int(ev.get("input_tokens") or 0)
@@ -226,6 +250,8 @@ class AgyRunner(BaseRunner):
         cmd.append(f"--print={prompt}")
 
         run_env = os.environ.copy()
+        run_env["AGY_FAST_SWARM_RULES"] = "0"
+        run_env["AGY_FAST_AUTO_UPDATE"] = "off"
         if arm in {"spec-ops-nohooks", "spec-ops-off"}:
             run_env["TF_HOOKS"] = "off"
         elif arm in {"spec-ops", "spec-ops-hooks", "spec-ops-on"}:
@@ -286,6 +312,7 @@ class AgyRunner(BaseRunner):
             turn_latency_p95_s=float(true_usage.get("turn_latency_p95_s") or 0.0),
             tool_calls=int(true_usage.get("tool_calls_count") or 0),
             reread_waste=int(true_usage.get("reread_waste_count") or 0),
+            retry_streaks=int(true_usage.get("retry_streaks_count") or 0),
             subagents_spawned=int(true_usage.get("subagent_count") or 0),
             conversation_id=conv_id,
             models_used=list(true_usage.get("models_used") or []),

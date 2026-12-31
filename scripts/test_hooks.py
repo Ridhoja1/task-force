@@ -4,9 +4,12 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
+import tempfile
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -96,12 +99,69 @@ def test_roe_gate_matrix() -> None:
     assert out.get("decision") == "force_ask", f"Expected fail-closed force_ask on malformed stdin, got: {out}"
 
 
+def test_v034_hook_extensions() -> None:
+    # 1. ipb_map sibling agy-fast auto-compact detection + TF_IPB_MODE override
+    with tempfile.TemporaryDirectory(prefix="tf_sib_") as tmp:
+        root = Path(tmp)
+        assert ipb_map._is_compact_mode(plugins_parent=root) is False
+        (root / "agy-fast").mkdir()
+        (root / "agy-fast" / "plugin.json").write_text('{"name":"agy-fast"}', encoding="utf-8")
+        assert ipb_map._is_compact_mode(plugins_parent=root) is True
+        os.environ["TF_IPB_MODE"] = "full"
+        try:
+            assert ipb_map._is_compact_mode(plugins_parent=root) is False
+        finally:
+            os.environ.pop("TF_IPB_MODE", None)
+
+    # 2. bingo_watchdog cold-cache TTL guard (>= 240s idle at >= 40k tokens) + per-gap re-fire
+    with tempfile.TemporaryDirectory(prefix="tf_ttl_") as tmp:
+        ws = Path(tmp)
+        tr = ws / "transcript.jsonl"
+        old1 = (datetime.now(timezone.utc) - timedelta(seconds=620)).isoformat()
+        tr.write_text(
+            json.dumps({"type": "PLANNER_RESPONSE", "created_at": old1, "input_tokens": 10000, "cache_read_tokens": 45000}) + "\n",
+            encoding="utf-8",
+        )
+        req = {"conversationId": "cid-ttl", "invocationNum": 0, "transcriptPath": str(tr), "artifactDirectoryPath": str(ws)}
+        out = bingo_watchdog.handle(req)
+        msg = out["injectSteps"][0]["systemMessage"]["systemMessage"]
+        assert "CACHE-TTL" in msg and "180" in msg
+        assert bingo_watchdog.handle(req) == {}, "CACHE-TTL notice must debounce on same idle gap"
+        # A later turn followed by a NEW >=240s idle gap must fire again
+        old2 = (datetime.now(timezone.utc) - timedelta(seconds=300)).isoformat()
+        with tr.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"type": "PLANNER_RESPONSE", "created_at": old2, "input_tokens": 12000, "cache_read_tokens": 46000}) + "\n")
+        out2 = bingo_watchdog.handle(req)
+        assert "CACHE-TTL" in out2["injectSteps"][0]["systemMessage"]["systemMessage"], "CACHE-TTL must re-fire on new idle gap"
+
+    # 3. Real Antigravity transcript schema for WINCHESTER (GENERIC Command exited with code N + status ERROR + ERROR_MESSAGE)
+    with tempfile.TemporaryDirectory(prefix="tf_win_real_") as tmp:
+        ws = Path(tmp)
+        tr = ws / "transcript.jsonl"
+        lines = [
+            json.dumps({"type": "USER_INPUT", "step_index": 1, "content": "fix bug"}),
+            json.dumps({"type": "GENERIC", "step_index": 2, "status": "DONE", "content": "Command exited with code 1.\nAssertionError"}),
+            json.dumps({"type": "GENERIC", "step_index": 3, "status": "RUNNING", "content": "Tool is running as a background task"}),
+            json.dumps({"type": "GENERIC", "step_index": 4, "status": "ERROR", "content": "Encountered error in step execution"}),
+            json.dumps({"type": "ERROR_MESSAGE", "step_index": 5, "status": "DONE", "error": "apply_edits verify failed"}),
+        ]
+        tr.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        req = {"conversationId": "cid-real-win", "invocationNum": 3, "transcriptPath": str(tr), "artifactDirectoryPath": str(ws)}
+        w_out = bingo_watchdog.handle(req)
+        assert "WINCHESTER WATCHDOG" in w_out["injectSteps"][0]["systemMessage"]["systemMessage"]
+        # Successful exit code 0 resets the streak
+        with tr.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"type": "GENERIC", "step_index": 6, "status": "DONE", "content": "Command exited with code 0.\nOK"}) + "\n")
+        assert bingo_watchdog.handle({**req, "invocationNum": 4}) == {}
+
+
 def main() -> int:
     assert ipb_map._selftest() == 0
     assert bingo_watchdog._selftest() == 0
     assert roe_gate._selftest() == 0
     test_roe_gate_matrix()
-    print("test_hooks: PASS (full 27-blocked / 11-allowed ROE matrix + ReDoS + fail-closed + ipb + bingo)")
+    test_v034_hook_extensions()
+    print("test_hooks: PASS (27-blocked / 11-allowed ROE + ReDoS + fail-closed + ipb compact + JOKER/BINGO/WINCHESTER/TTL)")
     return 0
 
 

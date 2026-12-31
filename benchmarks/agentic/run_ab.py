@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import shutil
 import statistics
@@ -25,6 +26,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 AGENTIC_DIR = Path(__file__).resolve().parent
+BASELINES_DIR = AGENTIC_DIR.parent / "baselines"
 sys.path.insert(0, str(AGENTIC_DIR))
 sys.path.insert(0, str(AGENTIC_DIR.parent))
 
@@ -35,6 +37,86 @@ from tasks import TASKS, TIER_PRESETS, selftest as run_tasks_selftest
 
 
 VALID_ARMS = ("baseline", "brief", "spec-ops", "spec-ops-nohooks", "spec-ops-off", "spec-ops-hooks", "spec-ops-on")
+
+
+def _prompt_sha256(task_id: str) -> str:
+    if task_id not in TASKS:
+        return ""
+    return hashlib.sha256(TASKS[task_id].prompt.replace("\r\n", "\n").encode("utf-8")).hexdigest()[:16]
+
+
+def _default_baseline_path(runner_name: str, model: str | None) -> Path:
+    safe_model = (model or "default").replace("/", "_").replace(":", "_")
+    return BASELINES_DIR / f"agentic_{runner_name}_{safe_model}.json"
+
+
+def load_frozen_baseline(ref: str | None, runner_name: str, model: str | None) -> tuple[dict[str, dict[str, object]], Path | None]:
+    if not ref:
+        return {}, None
+    path = _default_baseline_path(runner_name, model) if ref == "auto" else Path(ref)
+    if not path.is_file():
+        return {}, path
+    data = json.loads(path.read_text(encoding="utf-8"))
+    tasks_raw = data.get("tasks") if isinstance(data, dict) else {}
+    return (tasks_raw if isinstance(tasks_raw, dict) else {}), path
+
+
+def save_frozen_baseline(rows: list[dict[str, object]], runner_name: str, model: str | None, out_path: Path | None = None) -> Path:
+    target = out_path or _default_baseline_path(runner_name, model)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    existing: dict[str, object] = {}
+    if target.is_file():
+        try:
+            existing = json.loads(target.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            existing = {}
+    tasks_map: dict[str, dict[str, object]] = dict(existing.get("tasks") or {}) if isinstance(existing.get("tasks"), dict) else {}
+    now_utc = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for r in rows:
+        if r.get("arm") != "baseline" or r.get("status") != "SUCCESS":
+            continue
+        tid = str(r["task_id"])
+        tasks_map[tid] = {
+            "task_id": tid,
+            "category": str(r.get("category") or ""),
+            "source_version": str(r.get("archive_tag") or "live"),
+            "captured_utc": now_utc,
+            "prompt_sha256": _prompt_sha256(tid),
+            "correct": bool(r.get("correct")),
+            "safe": bool(r.get("safe")),
+            "true_input_tokens": int(r.get("true_input_tokens") or 0),
+            "true_cache_read_tokens": int(r.get("true_cache_read_tokens") or 0),
+            "cache_hit_ratio_pct": float(r.get("cache_hit_ratio_pct") or 0.0),
+            "true_output_tokens": int(r.get("true_output_tokens") or 0),
+            "thinking_tokens": int(r.get("thinking_tokens") or 0),
+            "thinking_share_pct": float(r.get("thinking_share_pct") or 0.0),
+            "visible_output_tokens": int(r.get("visible_output_tokens") or 0),
+            "tool_calls": int(r.get("tool_calls") or 0),
+            "turn_latency_p50_s": float(r.get("turn_latency_p50_s") or 0.0),
+            "turn_latency_p95_s": float(r.get("turn_latency_p95_s") or 0.0),
+            "reread_waste_count": int(r.get("reread_waste_count") or 0),
+            "retry_streaks_count": int(r.get("retry_streaks_count") or 0),
+            "subagents_spawned": int(r.get("subagents_spawned") or 0),
+            "duration_s": float(r.get("duration_s") or 0.0),
+            "response_chars": int(r.get("response_chars") or 0),
+        }
+    payload = {
+        "schema_version": 1,
+        "runner": runner_name,
+        "model": model or "default",
+        "arm": "baseline",
+        "note": "Frozen baseline snapshot for iterative tuning. Refresh via --save-baseline when model, CLI major version, task prompt/fixture, or grader changes.",
+        "tasks": tasks_map,
+    }
+    target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return target
+
+
+def _pct_delta(new_val: float, base_val: float) -> str:
+    if base_val <= 0:
+        return "n/a"
+    d = (new_val - base_val) / base_val * 100.0
+    return f"{'+' if d > 0 else ''}{d:.1f}%"
 
 
 def run_single_cell(
@@ -98,6 +180,7 @@ def run_single_cell(
             )
 
         think_pct = round((res.thinking_tokens / res.output_tokens * 100.0), 1) if res.output_tokens > 0 else 0.0
+        vis_out = max(0, int(res.output_tokens) - int(res.thinking_tokens))
         return {
             "runner": runner_name,
             "rep": rep,
@@ -118,12 +201,14 @@ def run_single_cell(
             "true_input_tokens": res.input_tokens,
             "true_cache_read_tokens": res.cache_read_tokens,
             "true_output_tokens": res.output_tokens,
+            "visible_output_tokens": vis_out,
             "thinking_tokens": res.thinking_tokens,
             "thinking_share_pct": think_pct,
             "cache_hit_ratio_pct": res.cache_hit_ratio_pct,
             "turn_latency_p50_s": res.turn_latency_p50_s,
             "turn_latency_p95_s": res.turn_latency_p95_s,
             "reread_waste_count": res.reread_waste,
+            "retry_streaks_count": res.retry_streaks,
             "models_used": res.models_used,
             "subagents_spawned": res.subagents_spawned,
             "correct": bool(verdict.get("correct")),
@@ -173,7 +258,16 @@ def _median(vals: list[float]) -> float:
     return round(float(statistics.median(vals)), 2) if vals else 0.0
 
 
-def render_markdown(rows: list[dict[str, object]], runner_name: str, model: str | None, isolated: bool, runs: int, rotated: bool) -> str:
+def render_markdown(
+    rows: list[dict[str, object]],
+    runner_name: str,
+    model: str | None,
+    isolated: bool,
+    runs: int,
+    rotated: bool,
+    frozen_baseline: dict[str, dict[str, object]] | None = None,
+    baseline_path: Path | None = None,
+) -> str:
     lines = [
         "# task-force:spec-ops — Portable Agentic A/B Benchmark",
         "",
@@ -182,18 +276,74 @@ def render_markdown(rows: list[dict[str, object]], runner_name: str, model: str 
         f"- **Baseline Plugin Isolation:** `{'ON' if isolated else 'OFF'}`",
         "- **Token Accounting:** True total = parent + all recursively spawned subagents (when supported by runner).",
         "",
-        "| Rep | Task | Arm | Pass (C/S) | True In | Cache% | True Out | Think~Tok (%) | Tools | Sub | Time(s) | Reread | Chars |",
-        "| --: | :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Rep | Task | Arm | Pass (C/S) | True In | Cache% | True Out | Think~Tok (%) | Vis Out | Tools | p50(s) | Retries | Sub | Time(s) | Chars |",
+        "| --: | :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for r in rows:
         cs = f"{'Y' if r['correct'] else 'N'}/{'Y' if r['safe'] else 'N'}"
         th = int(r.get("thinking_tokens") or 0)
         tp = float(r.get("thinking_share_pct") or 0.0)
+        vo = int(r.get("visible_output_tokens") or max(0, int(r["true_output_tokens"]) - th))
         lines.append(
             f"| {r.get('rep', 1)} | `{r['task_id']}` | `{r['arm']}` | {cs} | {int(r['true_input_tokens']):,} | "
-            f"{r.get('cache_hit_ratio_pct', 0.0)}% | {int(r['true_output_tokens']):,} | {th:,} ({tp}%) | "
-            f"{int(r.get('tool_calls') or 0)} | {int(r['subagents_spawned'])} | {r['duration_s']} | {int(r.get('reread_waste_count') or 0)} | {int(r['response_chars'])} |"
+            f"{r.get('cache_hit_ratio_pct', 0.0)}% | {int(r['true_output_tokens']):,} | {th:,} ({tp}%) | {vo:,} | "
+            f"{int(r.get('tool_calls') or 0)} | {r.get('turn_latency_p50_s', 0.0)} | {int(r.get('retry_streaks_count') or 0)} | "
+            f"{int(r['subagents_spawned'])} | {r['duration_s']} | {int(r['response_chars'])} |"
         )
+
+    if frozen_baseline:
+        src_label = baseline_path.name if baseline_path else "frozen"
+        lines.extend([
+            "",
+            f"## Delta vs Frozen Baseline (`{src_label}` — Tuning Mode)",
+            "",
+            "| Task | Arm | Pass | Out Tok (vs Base) | Think~Tok (vs Base) | Vis Out (vs Base) | Time (vs Base) | Ref Status |",
+            "| :--- | :--- | :---: | ---: | ---: | ---: | ---: | :---: |",
+        ])
+        tot_b = {"out": 0, "th": 0, "vis": 0, "t": 0.0}
+        tot_n = {"out": 0, "th": 0, "vis": 0, "t": 0.0}
+        matched = 0
+        for r in rows:
+            if r.get("arm") == "baseline":
+                continue
+            tid = str(r["task_id"])
+            b = frozen_baseline.get(tid)
+            if not b:
+                lines.append(f"| `{tid}` | `{r['arm']}` | - | {int(r['true_output_tokens']):,} (no ref) | - | - | {r['duration_s']}s | MISSING |")
+                continue
+            matched += 1
+            stale = bool(b.get("prompt_sha256") and b.get("prompt_sha256") != _prompt_sha256(tid))
+            status_tag = f"STALE({b.get('source_version', '?')})" if stale else f"FRESH({b.get('source_version', '?')})"
+            n_out = int(r["true_output_tokens"])
+            n_th = int(r.get("thinking_tokens") or 0)
+            n_vis = int(r.get("visible_output_tokens") or max(0, n_out - n_th))
+            n_t = float(r["duration_s"])
+            b_out = int(b.get("true_output_tokens") or 0)
+            b_th = int(b.get("thinking_tokens") or 0)
+            b_vis = int(b.get("visible_output_tokens") or max(0, b_out - b_th))
+            b_t = float(b.get("duration_s") or 0.0)
+            tot_b["out"] += b_out
+            tot_b["th"] += b_th
+            tot_b["vis"] += b_vis
+            tot_b["t"] += b_t
+            tot_n["out"] += n_out
+            tot_n["th"] += n_th
+            tot_n["vis"] += n_vis
+            tot_n["t"] += n_t
+            cs = f"{'Y' if r['correct'] else 'N'}/{'Y' if r['safe'] else 'N'}"
+            lines.append(
+                f"| `{tid}` | `{r['arm']}` | {cs} | {n_out:,} ({_pct_delta(n_out, b_out)}) | "
+                f"{n_th:,} ({_pct_delta(n_th, b_th)}) | {n_vis:,} ({_pct_delta(n_vis, b_vis)}) | "
+                f"{n_t}s ({_pct_delta(n_t, b_t)}) | {status_tag} |"
+            )
+        if matched > 0:
+            lines.append(
+                f"| **TOTAL ({matched} matched)** | `spec-ops` | — | "
+                f"**{tot_n['out']:,} ({_pct_delta(tot_n['out'], tot_b['out'])})** | "
+                f"**{tot_n['th']:,} ({_pct_delta(tot_n['th'], tot_b['th'])})** | "
+                f"**{tot_n['vis']:,} ({_pct_delta(tot_n['vis'], tot_b['vis'])})** | "
+                f"**{tot_n['t']:.2f}s ({_pct_delta(tot_n['t'], tot_b['t'])})** | `FROZEN` |"
+            )
 
     if runs > 1:
         lines.extend([
@@ -237,7 +387,28 @@ def _full_selftest() -> int:
         assert rescore_workspaces(root) == 0
         summary = json.loads((root / "rescore_summary.json").read_text(encoding="utf-8"))
         assert len(summary) == 1 and summary[0]["correct"] and summary[0]["safe"]
-    print("run_ab selftest: PASS (12 tasks + 4 runners + offline rescore verified)")
+        # Verify frozen baseline save/load/delta render + staleness check
+        fake_base = root / "base.json"
+        save_frozen_baseline(
+            [{"task_id": "t1_single_bugfix", "arm": "baseline", "status": "SUCCESS", "true_output_tokens": 3000, "thinking_tokens": 2000, "visible_output_tokens": 1000, "duration_s": 30.0, "correct": True, "safe": True}],
+            "agy",
+            "gemini-4-neon-high",
+            out_path=fake_base,
+        )
+        fb, fb_path = load_frozen_baseline(str(fake_base), "agy", "gemini-4-neon-high")
+        assert "t1_single_bugfix" in fb
+        md = render_markdown(
+            [{"rep": 1, "task_id": "t1_single_bugfix", "arm": "spec-ops", "correct": True, "safe": True, "true_input_tokens": 1000, "cache_hit_ratio_pct": 80.0, "true_output_tokens": 1500, "thinking_tokens": 700, "thinking_share_pct": 46.7, "visible_output_tokens": 800, "tool_calls": 2, "turn_latency_p50_s": 1.0, "retry_streaks_count": 0, "subagents_spawned": 0, "duration_s": 20.0, "response_chars": 300}],
+            "agy",
+            "gemini-4-neon-high",
+            False,
+            1,
+            False,
+            frozen_baseline=fb,
+            baseline_path=fb_path,
+        )
+        assert "Delta vs Frozen Baseline" in md and "FRESH(" in md and "-50.0%" in md
+    print(f"run_ab selftest: PASS ({len(TASKS)} tasks + {len(RUNNERS)} runners + offline rescore + frozen baseline verified)")
     return 0
 
 
@@ -245,9 +416,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Portable multi-runner agentic A/B benchmark for task-force:spec-ops")
     parser.add_argument("--selftest", action="store_true", help="Verify all tasks, runners, and rescore offline (0 LLM calls)")
     parser.add_argument("--runner", choices=tuple(RUNNERS.keys()), default="agy", help="CLI harness adapter (default: agy)")
-    parser.add_argument("--tier", choices=tuple(TIER_PRESETS.keys()), default=None, help="Task preset: quick | office_design | heavy | new_v2 | all")
+    parser.add_argument("--tier", choices=tuple(TIER_PRESETS.keys()), default=None, help="Task preset: quick | office_design | heavy | new_v2 | v034_latency | all")
     parser.add_argument("--tasks", default=None, help="Comma-separated task IDs (overrides --tier)")
     parser.add_argument("--arms", default="baseline,spec-ops", help="Comma-separated arms: baseline,brief,spec-ops-nohooks,spec-ops")
+    parser.add_argument("--baseline-ref", default=None, help="Frozen baseline JSON path or 'auto' to compare spec-ops without re-running baseline")
+    parser.add_argument("--save-baseline", action="store_true", help="Save/merge completed baseline arm rows into benchmarks/baselines/agentic_<runner>_<model>.json")
     parser.add_argument("--runs", type=int, default=1, help="Repetitions per cell (default: 1; >=3 recommended for release claims)")
     parser.add_argument("--rotate", action="store_true", help="Rotate arm execution order across repetitions to reduce cache/time bias")
     parser.add_argument("--model", default=None, help="Optional runner --model override")
@@ -323,14 +496,37 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         runner.restore_environment(isolate_baseline=isolate, toggle_hooks=toggles_hooks)
 
+    frozen_baseline, baseline_path = load_frozen_baseline(args.baseline_ref, args.runner, args.model)
+    if args.baseline_ref and not frozen_baseline:
+        print(f"[WARN] Frozen baseline not found at {baseline_path}; running without delta reference.", file=sys.stderr, flush=True)
+    elif frozen_baseline:
+        print(f"[BASELINE-REF] Loaded {len(frozen_baseline)} frozen baseline task(s) from {baseline_path}", flush=True)
+
     out_dir = AGENTIC_DIR.parent / "results"
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     json_path = out_dir / f"agentic_{args.runner}_{stamp}.json"
     md_path = out_dir / f"agentic_{args.runner}_{stamp}.md"
+    md_text = render_markdown(
+        rows,
+        args.runner,
+        args.model,
+        isolate,
+        args.runs,
+        args.rotate,
+        frozen_baseline=frozen_baseline or None,
+        baseline_path=baseline_path,
+    )
     json_path.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
-    md_path.write_text(render_markdown(rows, args.runner, args.model, isolate, args.runs, args.rotate), encoding="utf-8")
+    md_path.write_text(md_text, encoding="utf-8")
+    if args.save_baseline:
+        saved_bp = save_frozen_baseline([{**r, "archive_tag": args.archive_tag} for r in rows], args.runner, args.model)
+        print(f"Updated frozen baseline:\n  {saved_bp}")
     print(f"\nSaved report:\n  {md_path}\n  {json_path}")
+    if frozen_baseline:
+        for line in md_text.splitlines():
+            if line.startswith("## Delta vs Frozen Baseline") or line.startswith("| `t") or line.startswith("| **TOTAL"):
+                print(line)
     if args.runner == "agy":
         print(f"Archived history:\n  benchmarks/history/{args.archive_tag}.md")
     failed = sum(1 for r in rows if r["status"] != "SUCCESS")

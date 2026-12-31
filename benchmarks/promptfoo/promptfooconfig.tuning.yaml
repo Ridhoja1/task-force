@@ -1,0 +1,29 @@
+# Option 2 (Tuning Mode): Promptfoo Spec-Ops-Only Eval Grid (Skips Frozen Baseline)
+#
+# Reuses frozen baseline metrics from benchmarks/baselines/promptfoo_agy_gemini-4-neon-high.json
+# via `python -B benchmarks/promptfoo/run_promptfoo.py --mode tuning` (saves ~45% time & tokens).
+
+description: "task-force:spec-ops v0.3.4 tuning grid (spec-ops core + strict radio only; compared offline against frozen baseline)."
+
+providers:
+  - id: file://agy_provider.py
+    label: agy-neon-high
+    config:
+      model: "gemini-4-neon-high"
+      timeout: 120000
+      timeout_seconds: 90
+      auto_archive_clean: true
+      archive_tag: "v0.3.4"
+
+prompts:
+  - id: file://arms/spec_ops.js
+    label: spec-ops (core)
+  - id: file://arms/spec_ops_radio.js
+    label: spec-ops (strict radio)
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://metrics.js
+
+tests: file://tests_v034.yaml

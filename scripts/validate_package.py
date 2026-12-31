@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Package validator for task-force (spec-ops v0.3.2).
+"""Package validator for task-force (spec-ops v0.3.4).
 
-Checks manifest schemas, 10-agent roster (alpha..juliet) frontmatter & read-only
+Checks manifest schemas, version parity across core doctrine files, 10-agent
+roster (alpha..juliet) frontmatter, Shared Static KV Prefix parity & read-only
 invariants, tighter prompt byte budgets, Battle Drills + 9 domain packs, hooks.json
 & bundled hook scripts, forbidden local personal paths/secrets, and zero binaries.
 """
@@ -45,7 +46,22 @@ EXPECTED_HOOKS = (
     "hooks/roe_gate.py",
 )
 EXPECTED_BENCH = (
+    "CHANGELOG.md",
+    "examples/README.md",
+    "scripts/generate_charts.py",
+    "assets/logo-light.svg",
+    "assets/logo-dark.svg",
+    "assets/wordmark-light.svg",
+    "assets/wordmark-dark.svg",
+    "assets/charts/version_progression-light.svg",
+    "assets/charts/version_progression-dark.svg",
+    "assets/charts/v034_task_breakdown-light.svg",
+    "assets/charts/v034_task_breakdown-dark.svg",
+    "assets/charts/promptfoo_evolution-light.svg",
+    "assets/charts/promptfoo_evolution-dark.svg",
     "benchmarks/BENCHMARK_SPEC.md",
+    "benchmarks/baselines/agentic_agy_gemini-4-neon-high.json",
+    "benchmarks/baselines/promptfoo_agy_gemini-4-neon-high.json",
     "benchmarks/agentic/fixtures_gen.py",
     "benchmarks/agentic/runners/base.py",
     "benchmarks/agentic/runners/agy_runner.py",
@@ -53,6 +69,9 @@ EXPECTED_BENCH = (
     "benchmarks/agentic/runners/codex_runner.py",
     "benchmarks/agentic/runners/opencode_runner.py",
     "benchmarks/promptfoo/tests_v032.yaml",
+    "benchmarks/promptfoo/tests_v034.yaml",
+    "benchmarks/promptfoo/promptfooconfig.tuning.yaml",
+    "benchmarks/promptfoo/run_promptfoo.py",
     "benchmarks/promptfoo/arms/brief.js",
 )
 FORBIDDEN_EXTENSIONS = {".exe", ".dll", ".msi", ".bat", ".cmd", ".pyc", ".pyo", ".xlsx", ".docx", ".pdf"}
@@ -125,7 +144,8 @@ def main() -> int:
         if size > 1650:
             errors.append(f"rules/AGENTS.md too large: {size} B (budget <= 1650 B)")
 
-    # 3. Agents frontmatter, model: inherit, byte budget, and hotel read-only
+    # 3. Agents frontmatter, model: inherit, byte budget, Shared KV Prefix parity, and hotel read-only
+    shared_kv_blocks: dict[str, str] = {}
     for name in EXPECTED_AGENTS:
         ap = ROOT / "agents" / f"{name}.md"
         if not ap.is_file():
@@ -140,11 +160,30 @@ def main() -> int:
         ap_size = lf_byte_size(ap)
         if ap_size > 2150:
             errors.append(f"agents/{name}.md exceeds 2150 B budget ({ap_size} B)")
+        kv_match = re.search(r"(## C2 Core \(Shared KV Prefix\)\r?\n.*?)(?:\r?\n# )", text, re.DOTALL)
+        if not kv_match:
+            errors.append(f"agents/{name}.md missing '## C2 Core (Shared KV Prefix)' block")
+        else:
+            shared_kv_blocks[name] = kv_match.group(1).replace("\r\n", "\n").strip()
         if name == "hotel":
             fm_block = text.split("---", 2)[1]
             for forbidden_tool in ("write_file", "edit_file"):
                 if forbidden_tool in fm_block:
                     errors.append(f"agents/hotel.md must NOT grant {forbidden_tool}")
+    if len(set(shared_kv_blocks.values())) > 1:
+        errors.append("Shared Static KV Prefix mismatch across agents/*.md (must be byte-identical)")
+
+    # 3b. Version parity across core doctrine headers
+    if version != "unknown":
+        for rel in (
+            "rules/AGENTS.md",
+            "skills/spec-ops/SKILL.md",
+            "skills/spec-ops/references/doctrine-comms.md",
+            "skills/spec-ops/references/battle-drills.md",
+        ):
+            vp = ROOT / rel
+            if vp.is_file() and f"v{version}" not in vp.read_text(encoding="utf-8").splitlines()[0:10].__str__():
+                errors.append(f"Version drift: {rel} header does not mention v{version}")
 
     # 4. Skill frontmatter & doctrine/domain pack existence
     skill_path = ROOT / "skills" / "spec-ops" / "SKILL.md"
