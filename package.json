@@ -1,0 +1,54 @@
+{
+  "name": "@ridhoja1/task-force",
+  "version": "0.3.5",
+  "description": "Zero-dependency multi-agent NATO C2 doctrine (spec-ops) and lifecycle guardrails installer for Antigravity, Claude Code, Codex, OpenCode, and Cursor.",
+  "license": "MIT",
+  "author": "Ridho Prastyojati",
+  "homepage": "https://ridhoja1.github.io/task-force/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ridhoja1/task-force.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Ridhoja1/task-force/issues"
+  },
+  "keywords": [
+    "ai-agents",
+    "antigravity",
+    "claude-code",
+    "codex",
+    "opencode",
+    "multi-agent",
+    "prompt-engineering",
+    "spec-ops",
+    "llm-efficiency",
+    "guardrails"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "task-force": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin/cli.mjs",
+    "plugin.json",
+    "hooks.json",
+    ".antigravity-plugin/marketplace.json",
+    "rules/AGENTS.md",
+    "agents/*.md",
+    "skills/spec-ops/**",
+    "hooks/*.py",
+    "assets/logo.svg",
+    "assets/logo-light.svg",
+    "assets/logo-dark.svg",
+    "README.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dependencies": {},
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  }
+}

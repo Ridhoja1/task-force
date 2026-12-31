@@ -1,6 +1,6 @@
-# AI Agent Handoff Guide (`task-force:spec-ops` v0.3.4)
+# AI Agent Handoff Guide (`task-force:spec-ops` v0.3.5)
 
-This repository is a **self-contained, cross-platform development package** for the **`task-force`** multi-agent plugin (`spec-ops` C2 doctrine), including full Git history (`v0.2.0`..`v0.3.4`), unified zero-LLM lifecycle hooks, GitHub Actions CI, Frozen Baseline benchmarks, reproducible SVG charts, and consolidated test transcripts.
+This repository is a **self-contained, cross-platform development package** for the **`task-force`** multi-agent plugin (`spec-ops` C2 doctrine), including full Git history (`v0.2.0`..`v0.3.5`), zero-dependency multi-agent installers (`bin/cli.mjs`, `install.ps1`, `install.sh`), pure-stdlib Python CLI/SDK (`task_force/`), anti-slop GitHub Pages portal (`site/`), unified zero-LLM lifecycle hooks, GitHub Actions CI/Deployments, Frozen Baseline benchmarks, reproducible SVG charts, and consolidated test transcripts.
 
 ---
 
@@ -8,7 +8,7 @@ This repository is a **self-contained, cross-platform development package** for 
 
 1. **[`README.md`](./README.md):** Overview, visual benchmarks, Mermaid C2 architecture, 10-unit roster (`alpha`..`juliet`), Model PACE, and repo map.
 2. **[`rules/AGENTS.md`](./rules/AGENTS.md)** & **[`skills/spec-ops/SKILL.md`](./skills/spec-ops/SKILL.md):** Core standing orders, `CoD`/`SoT`, Tier-0 Fast-Path, OODA Battle Drills, Spawn Gate, Link 16 delta/`CCIR`, `EMCON`, `BRAA`, ROE gates, and Model PACE.
-3. **[`CHANGELOG.md`](./CHANGELOG.md)** & **[`docs/VERSION_HISTORY.md`](./docs/VERSION_HISTORY.md):** Release summary and architectural lineage from `v0.1` through `v0.3.4`.
+3. **[`CHANGELOG.md`](./CHANGELOG.md)** & **[`docs/VERSION_HISTORY.md`](./docs/VERSION_HISTORY.md):** Release summary and architectural lineage from `v0.1` through `v0.3.5`.
 4. **[`docs/RESEARCH_v0.3.4_FLASH_TO_BANG.md`](./docs/RESEARCH_v0.3.4_FLASH_TO_BANG.md)** & **[`docs/RESEARCH_v0.3.2_C2_EFFICIENCY.md`](./docs/RESEARCH_v0.3.2_C2_EFFICIENCY.md):** 6-component latency decomposition and military C2 / open-source research foundations.
 5. **[`benchmarks/BENCHMARK_SPEC.md`](./benchmarks/BENCHMARK_SPEC.md):** Engineering contract for tasks (`t1`..`t16`), CLI runners (`agy`, `claude`, `codex`, `opencode`), Frozen Baseline tuning mode, and statistical reporting.
 

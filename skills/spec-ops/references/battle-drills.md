@@ -1,4 +1,4 @@
-# Battle Drills (`FM 3-21.8` / OODA `Orient -> Act` + `CoD-Think` — `task-force` v0.3.4)
+# Battle Drills (`FM 3-21.8` / OODA `Orient -> Act` + `CoD-Think` — `task-force` v0.3.5)
 
 Load ONLY when coordinating multi-step operations. Execute matched drill immediately with batched Turn-1 tool calls — telegraphic `CoD` internal notes (`<=5-8w/step`), zero `MDMP` deliberation over skipped paths, and **`SHACK-STOP`** immediately on `exit 0`.
 

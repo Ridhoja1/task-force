@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package validator for task-force (spec-ops v0.3.4).
+"""Package validator for task-force (spec-ops v0.3.5).
 
 Checks manifest schemas, version parity across core doctrine files, 10-agent
 roster (alpha..juliet) frontmatter, Shared Static KV Prefix parity & read-only
@@ -47,6 +47,17 @@ EXPECTED_HOOKS = (
 )
 EXPECTED_BENCH = (
     "CHANGELOG.md",
+    "SECURITY.md",
+    "package.json",
+    "pyproject.toml",
+    "bin/cli.mjs",
+    "install.ps1",
+    "install.sh",
+    "task_force/__init__.py",
+    "task_force/cli.py",
+    "site/index.html",
+    "site/styles.css",
+    "site/app.js",
     "examples/README.md",
     "scripts/generate_charts.py",
     "assets/logo-light.svg",
@@ -75,7 +86,7 @@ EXPECTED_BENCH = (
     "benchmarks/promptfoo/arms/brief.js",
 )
 FORBIDDEN_EXTENSIONS = {".exe", ".dll", ".msi", ".bat", ".cmd", ".pyc", ".pyo", ".xlsx", ".docx", ".pdf"}
-SCANNED_EXTENSIONS = {".md", ".json", ".py", ".js", ".svg", ".txt", ".yml", ".yaml", ".toml", ".sh", ".ps1", ".example"}
+SCANNED_EXTENSIONS = {".md", ".json", ".py", ".js", ".mjs", ".svg", ".html", ".css", ".txt", ".yml", ".yaml", ".toml", ".sh", ".ps1", ".example"}
 FORBIDDEN_PATTERNS = (
     # Any user name, not only the one running this check, except the alice/bob sanitizer fixtures
     (r"(?i)\b[A-Z]:[\\/]+Users[\\/]+(?!alice\b|bob\b|<)[\w.-]+", "hardcoded local user profile path"),
@@ -134,6 +145,23 @@ def main() -> int:
             meta_ver = str((data.get("metadata") or {}).get("version") or "")
             if version != "unknown" and meta_ver != version:
                 errors.append(f"marketplace.json version ({meta_ver}) != plugin.json ({version})")
+
+    # 1b. package.json & pyproject.toml version parity (0 external runtime deps)
+    pkg_json = ROOT / "package.json"
+    if pkg_json.is_file():
+        try:
+            pdata = json.loads(pkg_json.read_text(encoding="utf-8"))
+            if version != "unknown" and str(pdata.get("version") or "") != version:
+                errors.append(f"package.json version ({pdata.get('version')}) != plugin.json ({version})")
+            if pdata.get("dependencies"):
+                errors.append("package.json must keep dependencies empty ({}) for 0-bloat policy")
+        except json.JSONDecodeError as exc:
+            errors.append(f"Invalid JSON in package.json: {exc}")
+    pyproj = ROOT / "pyproject.toml"
+    if pyproj.is_file() and version != "unknown":
+        ptxt = pyproj.read_text(encoding="utf-8")
+        if f'version = "{version}"' not in ptxt:
+            errors.append(f"pyproject.toml version does not match plugin.json ({version})")
 
     # 2. Rules & doctrine byte budgets (token-efficiency floor)
     rules_path = ROOT / "rules" / "AGENTS.md"

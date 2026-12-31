@@ -1,4 +1,4 @@
-# ACP-125 / ATP 1-02.1 Lexicon & Typed Contracts (`task-force` v0.3.4)
+# ACP-125 / ATP 1-02.1 Lexicon & Typed Contracts (`task-force` v0.3.5)
 
 > **CAP:** Target `<= 8` lines / `<= 800c` (max `1,200c`). Omit empty fields. Emit **Link 16 deltas** or **`BRAA`** vectors only. Interrupt HQ ONLY on `CCIR` (`PIR`/`FFIR`).
 
